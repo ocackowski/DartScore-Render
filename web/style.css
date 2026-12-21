@@ -157,3 +157,4 @@ legend { color: var(--teal); font-size: 12px; font-weight: 800; padding: 0 6px; 
 .cricket-table { table-layout: auto; }
 .cricket-table th, .cricket-table td { white-space: nowrap; min-width: 40px; }
 .cricket-table tr > th:first-child { position: sticky; left: 0; background: var(--surface); }
+.hero-art img { width: min(100%, 300px); height: auto; border-radius: 22px; box-shadow: 0 12px 24px #0006; }

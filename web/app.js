@@ -54,7 +54,7 @@ function home() {
   return '<section class="hero"><div><div class="eyebrow">DART SCORE CLUB</div><h1>À toi de jouer.</h1>'+
     '<p>Compte tes points, retrouve tes amis et garde le rythme du match.</p>'+
     '<button class="primary" data-action="setup" data-mode="501">Nouvelle partie</button></div>'+
-    '<div class="hero-art">'+board(false)+'</div></section>'+
+    '<div class="hero-art"><img src="/icon-512.png" alt="Emblème Dart Score Club"></div></section>'+
     '<section class="panel feature"><div><div class="eyebrow">PROFIL JOUEUR</div><h3>'+esc(clubProfile.name||'Mon profil')+'</h3>'+
     footballLabel(clubProfile.club)+'</div>'+
     '<button class="secondary" data-nav="profile">Mon club</button></section>'+
