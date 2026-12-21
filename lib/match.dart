@@ -1,8 +1,16 @@
 import 'board.dart';
 
+const footballClubIds={
+  'psg','om','ol','monaco','lille','lens','asse','rennes','nantes','bordeaux',
+  'real','barca','atleti','liverpool','united','city','arsenal','chelsea',
+  'bayern','dortmund','juve','milan','inter','napoli','benfica','porto'
+};
+String footballClubId(dynamic value)=>value is String && footballClubIds.contains(value)?value:'';
+
 class OnlineMatch {
   final String mode;
   final List<String> names;
+  final List<String> clubs=['',''];
   final List<int> scores;
   final List<List<int>> marks = [List.filled(7,0),List.filled(7,0)];
   final List<DartHit> turn = [];
@@ -51,7 +59,7 @@ class OnlineMatch {
   void endTurn() { last=List.of(turn); turn.clear(); player=1-player; }
 
   Map<String,dynamic> toJson() => {
-    'mode':mode,'names':names,'scores':scores,'marks':marks,'player':player,
+    'mode':mode,'names':names,'clubs':clubs,'scores':scores,'marks':marks,'player':player,
     'winner':winner,'notice':notice,
     'turn':turn.map((h)=>h.label).toList(),'last':last.map((h)=>h.label).toList()
   };
