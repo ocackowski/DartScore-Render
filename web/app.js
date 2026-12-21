@@ -55,6 +55,9 @@ function home() {
     '<p>Compte tes points, retrouve tes amis et garde le rythme du match.</p>'+
     '<button class="primary" data-action="setup" data-mode="501">Nouvelle partie</button></div>'+
     '<div class="hero-art">'+board(false)+'</div></section>'+
+    '<section class="panel feature"><div><div class="eyebrow">PROFIL JOUEUR</div><h3>'+esc(clubProfile.name||'Mon profil')+'</h3>'+
+    (footballLabel(clubProfile.club)||'<p class="muted">Choisis ton club de football.</p>')+'</div>'+
+    '<button class="secondary" data-nav="profile">Mon club</button></section>'+
     '<div class="section-head"><div><div class="eyebrow">JEU LOCAL</div><h2>Choisir un mode</h2></div></div>'+
     '<section class="cards">'+['501','301','Cricket'].map((m,i)=>
       '<button class="mode" data-action="setup" data-mode="'+m+'"><span class="badge">'+['01','02','C'][i]+'</span><h3>'+m+'</h3><p>'+
@@ -73,8 +76,10 @@ function modeOptions(selected) {
 function setup() {
   return title('JEU LOCAL','Nouvelle partie','Configure les deux joueurs.')+
     '<form class="panel form" id="local-form"><label>Mode de jeu<select name="mode">'+modeOptions(state.mode)+'</select></label>'+
-    '<label>Premier joueur<input name="first" maxlength="30" value="Joueur 1" required></label>'+
+    '<label>Premier joueur<input name="first" maxlength="30" value="'+esc(clubProfile.name||'Joueur 1')+'" required></label>'+
+    '<label>Club du premier joueur<select name="firstClub">'+footballOptions(clubProfile.club)+'</select></label>'+
     '<label>Second joueur<input name="second" maxlength="30" value="Joueur 2" required></label>'+
+    '<label>Club du second joueur<select name="secondClub">'+footballOptions()+'</select></label>'+
     '<label>Adversaire<select name="opponent"><option value="human" '+(!state.setupBot?'selected':'')+'>Joueur sur cet appareil</option><option value="bot" '+(state.setupBot?'selected':'')+'>Adversaire virtuel</option></select></label>'+
     '<label>Niveau du bot<select name="level">'+[1,2,3,4,5].map(n=>'<option '+(n===2?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
     '<button class="primary" type="submit">Commencer</button><button class="secondary" type="button" data-nav="home">Retour</button></form>';
@@ -88,7 +93,8 @@ function lobby() {
       '<button class="danger" data-action="leave">Quitter le salon</button></section>';
   }
   return title('MULTIJOUEUR','Jouer en ligne','Retrouve un ami avec un code de salon.')+notice()+
-    '<form class="panel form" id="online-form"><label>Ton nom<input name="name" maxlength="30" placeholder="Ton pseudo" required></label>'+
+    '<form class="panel form" id="online-form"><label>Ton nom<input name="name" maxlength="30" placeholder="Ton pseudo" value="'+esc(clubProfile.name)+'" required></label>'+
+    '<label>Ton club<select name="club">'+footballOptions(clubProfile.club)+'</select></label>'+
     '<label>Mode de jeu<select name="mode">'+modeOptions('501')+'</select></label>'+
     '<button class="primary" type="submit" name="action" value="create" '+(state.busy?'disabled':'')+'>Créer un salon</button>'+
     '<label>Code du salon<input name="code" maxlength="6" autocapitalize="characters" placeholder="ABC123"></label>'+
@@ -110,7 +116,8 @@ function gamePage() {
   const turn=Array.isArray(g.turn)?g.turn:[];
   const status=g.winner===-1?'Égalité':g.winner!=null ? esc(g.names[g.winner])+' gagne !' :
     state.online && !state.ready ? 'En attente des deux joueurs' : 'Tour de '+esc(g.names[g.player]);
-  const scores=g.names.map((n,i)=>'<div class="score '+(g.player===i?'active':'')+'"><span>'+esc(n)+'</span><strong>'+esc(g.scores[i])+'</strong></div>').join('');
+  const scores=g.names.map((n,i)=>'<div class="score '+(g.player===i?'active':'')+'"><span>'+esc(n)+'</span>'+
+    '<strong>'+esc(g.scores[i])+'</strong>'+footballLabel(g.clubs?.[i])+'</div>').join('');
   const marks=g.mode==='Cricket' ? '<div class="cricket">'+cricket.map((n,i)=>
     '<div><b>'+n+'</b><br>'+esc(g.marks[0][i])+' / '+esc(g.marks[1][i])+'</div>').join('')+'</div>' : '';
   return '<div class="section-head"><div><div class="eyebrow">'+(state.online?'SALON '+esc(state.room):'JEU LOCAL')+'</div><h2>'+esc(g.mode)+'</h2></div>'+
@@ -131,7 +138,8 @@ function gamePage() {
 }
 function render() {
   app.innerHTML=state.page==='home'?home():state.page==='setup'?setup():state.page==='history'?historyPage():
-    state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='stats'?clubStats():gamePage();
+    state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='stats'?clubStats():
+    state.page==='profile'?footballProfilePage():gamePage();
   document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',
     b.dataset.nav===(state.page==='game'?(state.online?'online':'home'):state.page)));
 }
@@ -141,6 +149,7 @@ function startLocal(form) {
     scores:mode==='Cricket'?[0,0]:[Number(mode),Number(mode)],marks:[Array(7).fill(0),Array(7).fill(0)],
     player:0,winner:null,turn:[],last:[],notice:null,startScore:0};
   state.game.bot=data.get('opponent')==='bot'?Number(data.get('level')):0;
+  state.game.clubs=[data.get('firstClub')||'',state.game.bot?'':data.get('secondClub')||''];
   state.setupBot=false;
   if(state.game.bot) state.game.names[1]='Adversaire virtuel';
   state.game.hits=[[],[]];
@@ -253,11 +262,17 @@ function navigate(page) {
 document.addEventListener('submit',event=>{
   event.preventDefault();
   if (event.target.id==='local-form') startLocal(event.target);
+  if(event.target.id==='football-profile') {
+    const f=new FormData(event.target);
+    clubProfile={name:String(f.get('name')||'').trim().slice(0,30),club:footballClub(f.get('club'))?f.get('club'):''};
+    try {localStorage.setItem('dartFootballProfile',JSON.stringify(clubProfile));} catch (_) {}
+    state.page='home'; render();
+  }
   if (event.target.id==='online-form') {
     const f=new FormData(event.target), action=event.submitter?.value||'create', name=String(f.get('name')).trim(),
       code=String(f.get('code')).trim().toUpperCase();
     if (!name || (action==='join' && code.length!==6)) {state.message='Indique ton nom et un code de six caractères pour rejoindre.'; render(); return;}
-    connect(action,{name,mode:f.get('mode'),code});
+    connect(action,{name,mode:f.get('mode'),code,club:f.get('club')});
   }
 });
 document.addEventListener('click',async event=>{
