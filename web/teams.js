@@ -104,7 +104,7 @@ function footballLabel(id,custom) {
   return c?'<span class="football-label">'+footballBadge(id,custom)+esc(c[1])+'</span>':'';
 }
 function footballProfilePage() {
-  return title('PROFIL JOUEUR','Mon club','Choisis le club de football que tu soutiens.')+
+  return title('PROFIL JOUEUR','Mon club','')+
     '<form class="panel form" id="football-profile"><div class="profile-preview" id="football-preview">'+
     (footballLabel(clubProfile.club)||'<span class="muted">Aucun club sélectionné</span>')+'</div>'+
     '<label>Ton pseudo<input name="name" maxlength="30" value="'+esc(clubProfile.name)+'" placeholder="Ton pseudo"></label>'+
