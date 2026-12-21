@@ -1,1 +1,23 @@
-# DartScore-Render
+# Dart Score Club Web
+
+Version web installable depuis le navigateur sur iPhone et Android. Elle comprend la cible tactile, les modes 301, 501 et Cricket, les salons en ligne et un historique local. La détection automatique par caméra de l’application Flutter n’est pas incluse.
+
+## Utilisation
+
+Ouvrir l’adresse HTTPS du service dans Safari ou Chrome. Sur iPhone, utiliser Partager puis Sur l’écran d’accueil. Sur Android, utiliser le menu du navigateur puis Ajouter à l’écran d’accueil.
+
+Les joueurs ouvrent la même adresse et utilisent le code du salon. L’application Flutter peut rejoindre le même serveur avec son adresse WebSocket. Une connexion Internet est nécessaire pour jouer en ligne. Après une première visite, les fichiers de l’interface sont mis en cache pour les parties locales.
+
+## Hébergement
+
+Le Dockerfile construit le serveur Dart et inclut le dossier web. Render peut déployer ce dépôt comme Web Service Docker avec l’offre Free. Le service existant peut être mis à jour avec ces fichiers. Les parties en cours sont conservées en mémoire et disparaissent lors d’un redémarrage.
+
+## Démarrage local
+
+Depuis la racine du dossier, avec le SDK Dart installé
+
+~~~sh
+dart server/server.dart
+~~~
+
+Ouvrir http://localhost:8080 dans un navigateur. Pour utiliser le téléphone sur Internet, héberger le service avec une adresse HTTPS.

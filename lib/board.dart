@@ -23,3 +23,4 @@ DartHit hitAt(double x, double y) {
   final m = r >= 0.953 ? 2 : (r >= 0.582 && r <= 0.629 ? 3 : 1);
   return DartHit(n, m);
 }
+

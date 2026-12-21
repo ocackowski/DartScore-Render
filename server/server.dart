@@ -112,8 +112,30 @@ Future<void> main() async {
   });
   await for(final request in server) {
     if(!WebSocketTransformer.isUpgradeRequest(request)) {
-      request.response.statusCode=HttpStatus.ok;
-      request.response.write('Dart Score'); await request.response.close(); continue;
+      final assets = <String, String>{
+        '/':'index.html', '/index.html':'index.html', '/app.js':'app.js',
+        '/style.css':'style.css', '/manifest.json':'manifest.json',
+        '/sw.js':'sw.js', '/icon-192.png':'icon-192.png', '/icon-512.png':'icon-512.png',
+      };
+      final asset = assets[request.uri.path];
+      if (asset == null) {
+        request.response.statusCode=HttpStatus.notFound;
+        await request.response.close(); continue;
+      }
+      var file=File('web/$asset');
+      if (!file.existsSync()) {
+        file=File('${File(Platform.resolvedExecutable).parent.path}/web/$asset');
+      }
+      if (!file.existsSync()) {
+        request.response.statusCode=HttpStatus.notFound;
+        await request.response.close(); continue;
+      }
+      final extension=asset.split('.').last;
+      final types=<String,String>{'html':'text/html; charset=utf-8','js':'text/javascript; charset=utf-8',
+        'css':'text/css; charset=utf-8','json':'application/manifest+json','png':'image/png'};
+      request.response.headers.set(HttpHeaders.contentTypeHeader,types[extension]!);
+      request.response.add(await file.readAsBytes());
+      await request.response.close(); continue;
     }
     try {
       final socket=await WebSocketTransformer.upgrade(request);
@@ -122,3 +144,4 @@ Future<void> main() async {
     } catch (_) { }
   }
 }
+

@@ -59,3 +59,4 @@ class OnlineMatch {
 
 bool validHit(int n,int m) =>
   (n==0 && m==1) || (n>=1 && n<=20 && m>=1 && m<=3) || (n==25 && (m==1 || m==2));
+
