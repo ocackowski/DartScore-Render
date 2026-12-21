@@ -226,7 +226,7 @@ function openCamera() {
     if (state.online) awaiting=before;
     play(hit.n,hit.m);
     say((state.online?'Envoi du score · ':'Score enregistré · ')+hitLabel(hit.n,hit.m)+' · '+(hit.n*hit.m)+' points');
-    if (!state.online && (liveCount>=3 || state.game.player!==livePlayer || state.game.winner!=null)) {
+    if (!state.online && (liveCount>=3 || state.game.turn.length===0 || state.game.player!==livePlayer || state.game.winner!=null)) {
       pauseLive('Volée terminée. Retire les fléchettes puis reprends le direct. Dernier coup · '+hitLabel(hit.n,hit.m));
     } else if(liveTimer===null) liveTimer=setInterval(tick,600);
   }

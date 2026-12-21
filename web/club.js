@@ -14,6 +14,7 @@ const clubModes = {
 let clubVoice=false;
 try { clubVoice=localStorage.getItem('dartClubVoice')==='true'; } catch (_) {}
 function clubSpeak(text) {
+  if(clubVoice && window.DartClubVoice) { window.DartClubVoice.speak(String(text)); return; }
   if(!clubVoice || !('speechSynthesis' in window)) return;
   try {
     const speech=new SpeechSynthesisUtterance(text);
@@ -74,6 +75,9 @@ function clubScheduleBot() {
     } else {
       const route=clubCheckout(g.scores[1],3-g.turn.length);
       if(route) aim=route[0];
+      const left=g.scores[1];
+      if(g.doubleOut===false && left<=60)
+        aim=left<=20?[left,1]:left===25?[25,1]:left===50?[25,2]:left<=40 && left%2===0?[left/2,2]:left%3===0?[left/3,3]:[20,1];
     }
     if(Math.random()>[.20,.33,.47,.62,.78][g.bot-1]) {
       const i=sectors.indexOf(aim[0]);
@@ -83,7 +87,7 @@ function clubScheduleBot() {
   },700);
 }
 function clubHint(g) {
-  if(state.online || g.winner!=null) return '';
+  if(state.online || g.winner!=null || g.doubleOut===false) return '';
   if(g.practice) return '<div class="turn">'+esc(clubInstruction(g))+'</div>';
   if(g.mode==='Cricket' || g.scores[g.player]>170) return '';
   const route=clubCheckout(g.scores[g.player],3-g.turn.length);
@@ -216,13 +220,15 @@ function clubStats() {
     row.names.forEach((name,p)=>{
       if(clubSelected!=='Tous' && name!==clubSelected) return;
       included=true;
-      if(row.winner===p) wins++;
+      if(clubSelected!=='Tous' && (row.winners?row.winners.includes(p):row.winner===p)) wins++;
+      darts+=row.totals?.[p]?.darts||0; points+=row.totals?.[p]?.points||0;
       for(const [n,m] of row.hits[p]||[]) {
         darts++; points+=n*m;
         if(n>=0 && n<=25) sectors[n]++;
       }
     });
     if(included) games++;
+    if(clubSelected==='Tous' && row.winner>=0) wins++;
   }
   const max=Math.max(1,...sectors);
   return title('STATISTIQUES','Tableau de bord','Parties locales enregistrées depuis cette version.')+

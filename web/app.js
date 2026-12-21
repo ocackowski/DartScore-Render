@@ -73,17 +73,6 @@ function title(kicker,heading,detail) {
 function modeOptions(selected) {
   return ['501','301','701','Cricket'].map(m=>'<option '+(m===selected?'selected':'')+'>'+m+'</option>').join('');
 }
-function setup() {
-  return title('JEU LOCAL','Nouvelle partie','Configure les deux joueurs.')+
-    '<form class="panel form" id="local-form"><label>Mode de jeu<select name="mode">'+modeOptions(state.mode)+'</select></label>'+
-    '<label>Premier joueur<input name="first" maxlength="30" value="'+esc(clubProfile.name||'Joueur 1')+'" required></label>'+
-    '<label>Club du premier joueur<select name="firstClub">'+footballOptions(clubProfile.club)+'</select></label>'+
-    '<label>Second joueur<input name="second" maxlength="30" value="Joueur 2" required></label>'+
-    '<label>Club du second joueur<select name="secondClub">'+footballOptions()+'</select></label>'+
-    '<label>Adversaire<select name="opponent"><option value="human" '+(!state.setupBot?'selected':'')+'>Joueur sur cet appareil</option><option value="bot" '+(state.setupBot?'selected':'')+'>Adversaire virtuel</option></select></label>'+
-    '<label>Niveau du bot<select name="level">'+[1,2,3,4,5].map(n=>'<option '+(n===2?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
-    '<button class="primary" type="submit">Commencer</button><button class="secondary" type="button" data-nav="home">Retour</button></form>';
-}
 function lobby() {
   if (state.room) {
     return title('EN LIGNE','Salon '+esc(state.room),'Partage ce code avec ton ami.')+notice()+
@@ -115,17 +104,13 @@ function gamePage() {
   const canPlay=g.winner==null && !clubBotTurn(g) && (!state.online || (state.ready && state.seat===g.player && !state.pending));
   const turn=Array.isArray(g.turn)?g.turn:[];
   const status=g.winner===-1?'Égalité':g.winner!=null ? esc(g.names[g.winner])+' gagne !' :
-    state.online && !state.ready ? 'En attente des deux joueurs' : 'Tour de '+esc(g.names[g.player]);
-  const scores=g.names.map((n,i)=>'<div class="score '+(g.player===i?'active':'')+'"><span>'+esc(n)+'</span>'+
-    '<strong>'+esc(g.scores[i])+'</strong>'+footballLabel(g.clubs?.[i],g.clubDetails?.[i]||null)+'</div>').join('');
-  const marks=g.mode==='Cricket' ? '<div class="cricket">'+cricket.map((n,i)=>
-    '<div><b>'+n+'</b><br>'+esc(g.marks[0][i])+' / '+esc(g.marks[1][i])+'</div>').join('')+'</div>' : '';
+    state.online && !state.ready ? 'En attente des deux joueurs' : 'Tour de '+esc(g.teams?matchThrower(g)+' · '+g.names[g.player]:g.names[g.player]);
   return '<div class="section-head"><div><div class="eyebrow">'+(state.online?'SALON '+esc(state.room):'JEU LOCAL')+'</div><h2>'+esc(g.mode)+'</h2></div>'+
     '<button class="secondary" data-action="leave">Quitter</button></div>'+notice()+
     '<div class="game-layout"><div class="board-wrap">'+board(canPlay)+'</div><div>'+
-    '<div class="scores">'+scores+'</div><div class="turn">'+status+'</div>'+clubHint(g)+
-    '<p class="muted">'+(turn.length?esc(turn.join(' · ')):'Sélectionne un secteur sur la cible.')+'</p>'+marks+
-    '<div class="controls"><div class="panel"><h3>Saisie rapide</h3><p class="muted">Choisis le multiplicateur puis le numéro.</p>'+
+    scoreCards(g)+'<div class="turn">'+status+'</div>'+clubHint(g)+
+    '<p class="muted">'+(turn.length?esc(turn.join(' · ')):'Sélectionne un secteur sur la cible.')+'</p>'+cricketTable(g)+
+    '<div class="controls">'+totalEntry(g,canPlay)+'<div class="panel"><h3>Saisie rapide</h3><p class="muted">Choisis le multiplicateur puis le numéro.</p>'+
     '<div class="seg">'+[1,2,3].map(m=>'<button data-action="mult" data-value="'+m+'" class="'+(state.multiplier===m?'active':'')+'">'+
     ['Simple','Double','Triple'][m-1]+'</button>').join('')+'</div><div class="numbers">'+
     Array.from({length:20},(_,i)=>'<button data-action="hit" data-n="'+(i+1)+'" '+(!canPlay?'disabled':'')+'>'+(i+1)+'</button>').join('')+
@@ -134,7 +119,8 @@ function gamePage() {
     '<button class="secondary" data-action="camera" '+(!canPlay?'disabled':'')+'>📷 Score par caméra</button>'+
     (!state.online?'<button class="secondary" data-action="undo" '+(!state.undo.length?'disabled':'')+'>Annuler le dernier coup</button>':'')+
     (state.online && !state.socket?'<button class="secondary" data-action="resume">Se reconnecter</button>':'')+
-    (g.winner!=null?'<button class="primary" data-action="leave">Terminer</button>':'')+'</div></div></div>';
+    (g.winner!=null && g.match?'<button class="primary" data-local="rematch">Revanche</button>':'')+
+    (g.winner!=null?'<button class="secondary" data-action="leave">Terminer</button>':'')+'</div></div></div>';
 }
 function render() {
   app.innerHTML=state.page==='home'?home():state.page==='setup'?setup():state.page==='history'?historyPage():
@@ -143,51 +129,16 @@ function render() {
   document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',
     b.dataset.nav===(state.page==='game'?(state.online?'online':'home'):state.page)));
 }
-function startLocal(form) {
-  const data=new FormData(form), mode=data.get('mode');
-  state.game={mode,names:[String(data.get('first')).trim()||'Joueur 1',String(data.get('second')).trim()||'Joueur 2'],
-    scores:mode==='Cricket'?[0,0]:[Number(mode),Number(mode)],marks:[Array(7).fill(0),Array(7).fill(0)],
-    player:0,winner:null,turn:[],last:[],notice:null,startScore:0};
-  state.game.bot=data.get('opponent')==='bot'?Number(data.get('level')):0;
-  state.game.clubs=[data.get('firstClub')||'',state.game.bot?'':data.get('secondClub')||''];
-  state.game.clubDetails=state.game.clubs.map(id=>id==='custom'?clubProfile.custom:null);
-  state.setupBot=false;
-  if(state.game.bot) state.game.names[1]='Adversaire virtuel';
-  state.game.hits=[[],[]];
-  state.online=false; state.undo=[]; state.message=''; state.page='game'; state.multiplier=1; render();
-}
 function localHit(n,m) {
   const g=state.game;
   if (!g || g.winner!=null) return;
   if(g.practice) {clubPracticeHit(n,m); return;}
-  state.undo.push(clone(g));
-  if(g.hits) g.hits[g.player].push([n,m]);
-  if (!g.turn.length) g.startScore=g.scores[g.player];
-  g.notice=null; g.turn.push(hitLabel(n,m));
-  const end=()=>{g.last=g.turn; g.turn=[]; g.player=1-g.player;};
-  if (g.mode==='Cricket') {
-    const i=cricket.indexOf(n), p=g.player;
-    if (i>=0) {
-      const sum=g.marks[p][i]+m;
-      g.marks[p][i]=Math.min(3,sum);
-      if (g.marks[1-p][i]<3 && sum>3) g.scores[p]+=(sum-3)*n;
-    }
-    if (g.marks[p].every(v=>v===3) && (g.scores[p]>=g.scores[1-p] || g.marks[1-p].every(v=>v===3)))
-      g.winner=g.scores[p]>=g.scores[1-p]?p:1-p;
-  } else {
-    const left=g.scores[g.player]-n*m;
-    if (left<0 || left===1 || (left===0 && m!==2)) {
-      g.scores[g.player]=g.startScore; g.notice='Tour annulé'; end();
-    } else {
-      g.scores[g.player]=left;
-      if (left===0) g.winner=g.player;
-    }
-  }
-  if (g.winner==null && g.turn.length===3) end();
-  if (g.winner!=null) {clubRecord(g); saveHistory(g); clubSpeak(g.names[g.winner]+' gagne');}
-  else if(!g.turn.length) clubSpeak('Tour de '+g.names[g.player]);
-  state.message=g.notice||''; state.multiplier=1; render();
-  clubScheduleBot();
+  const before=clone(g), startScore=g.turn.length?g.startScore:g.scores[g.player];
+  const thrown=g.player;
+  pushUndo(g);
+  matchHit(g,n,m,hitLabel(n,m));
+  g.startScoreSpoken=g.notice==='Tour annulé'?'Tour annulé':startScore-g.scores[thrown];
+  afterLocalTurn(g,before);
 }
 function play(n,m) {
   if (state.page!=='game' || !state.game) return;
@@ -197,6 +148,7 @@ function play(n,m) {
   state.pending=true; state.socket.send(JSON.stringify({type:'hit',number:n,multiplier:m})); render();
 }
 function serverUrl() {
+  if (location.host==='appassets.androidplatform.net') return 'wss://dartscore-render.onrender.com';
   if (location.protocol==='https:') return 'wss://'+location.host;
   if (location.protocol==='http:' && ['localhost','127.0.0.1'].includes(location.hostname)) return 'ws://'+location.host;
   return 'wss://dartscore-render.onrender.com';
@@ -289,7 +241,7 @@ document.addEventListener('click',async event=>{
   if (event.target.closest('#brand')) {navigate('home'); return;}
   const b=event.target.closest('[data-action]'); if (!b || b.disabled) return;
   switch (b.dataset.action) {
-    case 'setup': state.mode=b.dataset.mode; state.setupBot=false; state.page='setup'; state.message=''; render(); break;
+    case 'setup': state.mode=b.dataset.mode; setupData.opponent='human'; state.page='setup'; state.message=''; render(); break;
     case 'mult': state.multiplier=Number(b.dataset.value); render(); break;
     case 'hit': play(Number(b.dataset.n),state.multiplier); break;
     case 'bull': play(25,state.multiplier); break;
@@ -301,7 +253,7 @@ document.addEventListener('click',async event=>{
         state.game=state.undo.pop(); state.message=''; render(); clubScheduleBot();
       } break;
     case 'practice': clubStartPractice(b.dataset.mode); break;
-    case 'bot': state.mode='501'; state.setupBot=true; state.page='setup'; render(); break;
+    case 'bot': state.mode='501'; setupData.opponent='bot'; state.page='setup'; render(); break;
     case 'voice': clubToggleVoice(); render(); break;
     case 'leave': if (leave()) render(); break;
     case 'resume': connect('resume'); break;
@@ -312,6 +264,6 @@ document.addEventListener('click',async event=>{
   }
 });
 render();
-if ('serviceWorker' in navigator && location.protocol==='https:') {
+if ('serviceWorker' in navigator && location.protocol==='https:' && location.host!=='appassets.androidplatform.net') {
   navigator.serviceWorker.register('/sw.js').catch(()=>{});
 }

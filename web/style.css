@@ -136,3 +136,24 @@ input, select { width: 100%; color: var(--text); background: #111a28; border: 1p
 .camera-option { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
 .camera-option input { width: auto; }
 .score .football-label { display: flex; }
+
+.scores { grid-template-columns: repeat(auto-fit,minmax(135px,1fr)); }
+.score small { display: block; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.score small b { color: var(--lime); }
+fieldset { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; min-width: 0; margin: 0; }
+legend { color: var(--teal); font-size: 12px; font-weight: 800; padding: 0 6px; }
+.line { display: flex; gap: 8px; align-items: center; }
+.line input { flex: 1; }
+.small { padding: 8px 14px; min-height: 42px; font-size: 13px; }
+.table-wrap { overflow-x: auto; margin: 12px 0; }
+.cricket-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 13px; }
+.cricket-table th, .cricket-table td { border: 1px solid var(--line); padding: 5px 6px; }
+.cricket-table td { font-size: 17px; font-weight: 800; }
+.cricket-table .active { background: #b9f34d18; color: var(--lime); }
+.total { display: flex; gap: 10px; align-items: end; }
+.total label { flex: 1; }
+.game-layout > * { min-width: 0; }
+.cricket-table th { overflow-wrap: anywhere; }
+.cricket-table { table-layout: auto; }
+.cricket-table th, .cricket-table td { white-space: nowrap; min-width: 40px; }
+.cricket-table tr > th:first-child { position: sticky; left: 0; background: var(--surface); }

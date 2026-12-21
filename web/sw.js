@@ -1,5 +1,5 @@
-const CACHE = 'dart-score-club-v12';
-const FILES = ['/', '/index.html', '/style.css', '/app.js', '/club.js', '/teams.js', '/score_ai.js', '/camera.js', '/manifest.json', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'dart-score-club-v13';
+const FILES = ['/', '/index.html', '/style.css', '/app.js', '/local.js', '/club.js', '/teams.js', '/score_ai.js', '/camera.js', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });

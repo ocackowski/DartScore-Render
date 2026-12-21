@@ -1,0 +1,309 @@
+// Parties locales : 1 à 8 joueurs ou équipes, manches, sets et saisie par volée.
+const MATCH_TARGETS = [20,19,18,17,16,15,25];
+const IMPOSSIBLE_TOTALS = [163,166,169,172,173,175,176,178,179];
+const IMPOSSIBLE_DOUBLE_FINISH = [159,162,163,165,166,168,169];
+
+/* ---------- Règles (sans affichage) ---------- */
+function createMatch(config, starter=0) {
+  const n=config.sides.length, x01=config.mode!=='Cricket';
+  const zero=()=>Array(n).fill(0);
+  return {
+    match:true, config, mode:config.mode, teams:!!config.teams, bot:config.bot||0,
+    doubleOut:config.doubleOut!==false, legsToWin:config.legsToWin||1, setsToWin:config.setsToWin||1,
+    names:config.sides.map(s=>s.name), members:config.sides.map(s=>[...s.members]),
+    clubs:config.sides.map(s=>s.club||''), clubDetails:config.sides.map(s=>s.clubDetails||null),
+    scores:config.sides.map(()=>x01?Number(config.mode):0),
+    marks:config.sides.map(()=>Array(7).fill(0)),
+    legs:zero(), sets:zero(), legNo:1, firstStarter:starter%n, legStarter:starter%n, player:starter%n,
+    thrower:zero(), turn:[], last:[], startScore:0, notice:null, winner:null,
+    hits:config.sides.map(s=>s.members.map(()=>[])),
+    totals:config.sides.map(s=>s.members.map(()=>({points:0,darts:0})))
+  };
+}
+function matchThrower(g,side=g.player) { return g.members[side][g.thrower[side]]; }
+function matchEndTurn(g) {
+  g.last=g.turn; g.turn=[];
+  g.thrower[g.player]=(g.thrower[g.player]+1)%g.members[g.player].length;
+  g.player=(g.player+1)%g.names.length;
+}
+function matchWinLeg(g,side) {
+  g.legs[side]++;
+  if(g.legs[side]>=g.legsToWin) {
+    g.sets[side]++;
+    if(g.sets[side]>=g.setsToWin) {g.winner=side; g.player=side; return;}
+    g.notice=g.names[side]+' remporte le set';
+    g.legs=g.legs.map(()=>0);
+  } else g.notice=g.names[side]+' remporte la manche';
+  // La rotation des équipiers continue d'une manche à l'autre.
+  g.thrower[g.player]=(g.thrower[g.player]+1)%g.members[g.player].length;
+  g.legNo++;
+  g.legStarter=(g.legStarter+1)%g.names.length;
+  g.player=g.legStarter;
+  g.turn=[]; g.last=[];
+  g.scores=g.scores.map(()=>g.mode==='Cricket'?0:Number(g.mode));
+  g.marks=g.marks.map(()=>Array(7).fill(0));
+}
+function matchHit(g,n,m,label) {
+  if(g.winner!=null) return;
+  const p=g.player;
+  if(!g.turn.length) g.startScore=g.scores[p];
+  g.notice=null;
+  g.turn.push(label);
+  g.hits[p][g.thrower[p]].push([n,m]);
+  if(g.mode==='Cricket') {
+    const i=MATCH_TARGETS.indexOf(n);
+    if(i>=0) {
+      const sum=g.marks[p][i]+m;
+      g.marks[p][i]=Math.min(3,sum);
+      if(sum>3 && g.marks.some((marks,s)=>s!==p && marks[i]<3)) g.scores[p]+=(sum-3)*n;
+    }
+    const best=Math.max(...g.scores);
+    const order=[p,...g.names.map((_,s)=>s).filter(s=>s!==p)];
+    const winner=order.find(s=>g.marks[s].every(v=>v===3) && g.scores[s]>=best);
+    if(winner!==undefined) {matchWinLeg(g,winner); return;}
+  } else {
+    const left=g.scores[p]-n*m;
+    if(left<0 || (g.doubleOut && (left===1 || (left===0 && m!==2)))) {
+      g.scores[p]=g.startScore; g.notice='Tour annulé'; matchEndTurn(g); return;
+    }
+    g.scores[p]=left;
+    if(left===0) {matchWinLeg(g,p); return;}
+  }
+  if(g.turn.length===3) matchEndTurn(g);
+}
+// Renvoie un message d'erreur, ou null si la volée est enregistrée.
+function matchTotal(g,total,finishedOnDouble=true) {
+  if(g.winner!=null || g.mode==='Cricket') return 'Saisie par volée indisponible.';
+  if(g.turn.length) return 'Termine cette volée fléchette par fléchette.';
+  if(!Number.isInteger(total) || total<0 || total>180 || IMPOSSIBLE_TOTALS.includes(total))
+    return 'Ce total est impossible avec trois fléchettes.';
+  const p=g.player, left=g.scores[p]-total, stat=g.totals[p][g.thrower[p]];
+  if(left===0 && g.doubleOut && (total>170 || IMPOSSIBLE_DOUBLE_FINISH.includes(total)))
+    return 'Impossible de finir '+total+' par un double.';
+  g.notice=null; stat.darts+=3;
+  g.turn=[String(total)];
+  if(left<0 || (g.doubleOut && (left===1 || (left===0 && !finishedOnDouble)))) {
+    g.notice='Tour annulé'; matchEndTurn(g); return null;
+  }
+  stat.points+=total; g.scores[p]=left;
+  if(left===0) matchWinLeg(g,p); else matchEndTurn(g);
+  return null;
+}
+// Une ligne de statistiques par personne, y compris en équipe.
+function matchRecordRow(g) {
+  const names=g.members.flat(), winners=[];
+  let index=0;
+  g.members.forEach((members,s)=>members.forEach(()=>{if(s===g.winner) winners.push(index); index++;}));
+  return {mode:g.mode,names,winner:winners[0]??-1,winners,hits:g.hits.flat(1),totals:g.totals.flat(1),scores:g.scores};
+}
+
+/* ---------- Réglages de partie ---------- */
+function defaultSetup() {
+  return {format:'solo',opponent:'human',level:2,doubleOut:true,legs:1,sets:1,
+    players:[{name:'',club:''},{name:'',club:''}],
+    teams:[{name:'Équipe 1',club:'',members:['','']},{name:'Équipe 2',club:'',members:['','']}]};
+}
+let setupData=defaultSetup();
+try {
+  const saved=JSON.parse(localStorage.getItem('dartSetup17')||'null');
+  if(saved && Array.isArray(saved.players) && saved.players.length && Array.isArray(saved.teams) && saved.teams.length>1)
+    setupData={...defaultSetup(),...saved};
+} catch (_) {}
+function saveSetup() { try {localStorage.setItem('dartSetup17',JSON.stringify(setupData));} catch (_) {} }
+// Deux personnes de même nom seraient confondues dans les statistiques.
+function uniqueNames(list) {
+  const seen=new Set();
+  return list.map(name=>{
+    let next=name, i=2;
+    while(seen.has(next.toLowerCase())) next=name+' '+i++;
+    seen.add(next.toLowerCase()); return next;
+  });
+}
+function configFromSetup(data,mode) {
+  const clean=(value,fallback)=>String(value||'').trim()||fallback;
+  const details=club=>club==='custom'?clubProfile.custom:null;
+  const bot=data.opponent==='bot'?Number(data.level):0;
+  const teams=!bot && data.format==='team';
+  let sides;
+  if(teams) {
+    let k=0;
+    const everyone=uniqueNames(data.teams.flatMap(t=>t.members.map(name=>clean(name,'Joueur '+(++k)))));
+    const teamNames=uniqueNames(data.teams.map((t,i)=>clean(t.name,'Équipe '+(i+1))));
+    let at=0;
+    sides=data.teams.map((t,i)=>({name:teamNames[i],members:everyone.slice(at,at+=t.members.length),
+      club:t.club,clubDetails:details(t.club)}));
+  } else {
+    const players=bot?data.players.slice(0,1):data.players;
+    const names=uniqueNames(players.map((p,i)=>clean(p.name,i===0 && clubProfile.name?clubProfile.name:'Joueur '+(i+1))));
+    sides=players.map((p,i)=>({name:names[i],members:[names[i]],club:p.club,clubDetails:details(p.club)}));
+    if(bot) sides.push({name:'Adversaire virtuel',members:['Adversaire virtuel'],club:''});
+  }
+  return {mode,teams,bot,sides,doubleOut:!!data.doubleOut,legsToWin:Number(data.legs),setsToWin:Number(data.sets)};
+}
+
+/* ---------- Écrans ---------- */
+function option(value,label,selected) {
+  return '<option value="'+value+'" '+(String(value)===String(selected)?'selected':'')+'>'+label+'</option>';
+}
+function smallButton(action,label,attrs,aria) {
+  return '<button type="button" class="secondary small" data-local="'+action+'" '+attrs+' aria-label="'+aria+'">'+label+'</button>';
+}
+function setup() {
+  const d=setupData, bot=d.opponent==='bot', teams=!bot && d.format==='team';
+  let people;
+  if(teams) {
+    people=d.teams.map((t,i)=>'<fieldset><legend>Équipe '+(i+1)+'</legend>'+
+      '<label>Nom de l’équipe<input data-field="teamName" data-i="'+i+'" maxlength="30" value="'+esc(t.name)+'"></label>'+
+      '<label>Club<select data-field="teamClub" data-i="'+i+'">'+footballOptions(t.club)+'</select></label>'+
+      t.members.map((name,j)=>'<div class="line"><input data-field="member" data-i="'+i+'" data-j="'+j+'" maxlength="30" aria-label="Équipier '+(j+1)+'" placeholder="Équipier '+(j+1)+'" value="'+esc(name)+'">'+
+        (t.members.length>2?smallButton('remove-member','✕','data-i="'+i+'" data-j="'+j+'"','Retirer cet équipier'):'')+'</div>').join('')+
+      '<div class="line">'+(t.members.length<4?smallButton('add-member','+ Équipier','data-i="'+i+'"','Ajouter un équipier'):'')+
+      (d.teams.length>2?smallButton('remove-team','Retirer l’équipe','data-i="'+i+'"','Retirer l’équipe '+(i+1)):'')+'</div></fieldset>').join('')+
+      (d.teams.length<4?smallButton('add-team','+ Ajouter une équipe','','Ajouter une équipe'):'');
+  } else {
+    const players=bot?d.players.slice(0,1):d.players;
+    people=players.map((p,i)=>'<fieldset><legend>Joueur '+(i+1)+'</legend><div class="line">'+
+      '<input data-field="name" data-i="'+i+'" maxlength="30" aria-label="Nom du joueur '+(i+1)+'" placeholder="'+esc(i===0 && clubProfile.name?clubProfile.name:'Joueur '+(i+1))+'" value="'+esc(p.name)+'">'+
+      (i>0?smallButton('up','↑','data-i="'+i+'"','Faire jouer plus tôt'):'')+
+      (players.length>1?smallButton('remove-player','✕','data-i="'+i+'"','Retirer ce joueur'):'')+'</div>'+
+      '<select data-field="club" data-i="'+i+'" aria-label="Club du joueur '+(i+1)+'">'+footballOptions(p.club)+'</select></fieldset>').join('')+
+      (!bot && d.players.length<8?smallButton('add-player','+ Ajouter un joueur','','Ajouter un joueur'):'');
+  }
+  return title('JEU LOCAL','Nouvelle partie','Jusqu’à 8 joueurs ou 4 équipes sur cet appareil.')+
+    '<form class="panel form" id="local-form">'+
+    '<label>Mode de jeu<select name="mode">'+modeOptions(state.mode)+'</select></label>'+
+    '<label>Adversaire<select data-field="opponent">'+option('human','Joueurs sur cet appareil',d.opponent)+option('bot','Adversaire virtuel',d.opponent)+'</select></label>'+
+    (bot?'<label>Niveau du bot<select data-field="level">'+[1,2,3,4,5].map(n=>option(n,n,d.level)).join('')+'</select></label>':
+      '<label>Format<select data-field="format">'+option('solo','Individuel',d.format)+option('team','Équipes',d.format)+'</select></label>')+
+    people+
+    (state.mode!=='Cricket'?'<label>Fin de manche<select data-field="doubleOut">'+option('true','Double sortie',String(d.doubleOut))+option('false','Sortie simple',String(d.doubleOut))+'</select></label>':'')+
+    '<div class="row"><label>Manches pour gagner<select data-field="legs">'+[1,2,3,5].map(n=>option(n,n,d.legs)).join('')+'</select></label>'+
+    '<label>Sets pour gagner<select data-field="sets">'+[1,2,3].map(n=>option(n,n,d.sets)).join('')+'</select></label></div>'+
+    '<button class="primary" type="submit">Commencer</button><button class="secondary" type="button" data-nav="home">Retour</button></form>';
+}
+function startMatch(g) {
+  state.game=g; state.online=false; state.undo=[]; state.message=''; state.page='game'; state.multiplier=1;
+  render(); clubScheduleBot();
+}
+function startLocal(form) {
+  state.mode=new FormData(form).get('mode');
+  saveSetup();
+  startMatch(createMatch(configFromSetup(setupData,state.mode)));
+}
+function matchAverage(g,side) {
+  let points=0, darts=0;
+  g.hits[side].forEach(list=>list.forEach(([n,m])=>{darts++; points+=n*m;}));
+  g.totals[side].forEach(t=>{darts+=t.darts; points+=t.points;});
+  return darts?(points*3/darts).toFixed(1):'—';
+}
+function scoreCards(g) {
+  return '<div class="scores">'+g.names.map((name,i)=>{
+    let detail='';
+    if(g.match) {
+      if(g.teams) detail+='<small>'+g.members[i].map((m,j)=>j===g.thrower[i] && g.player===i?'<b>▶ '+esc(m)+'</b>':esc(m)).join(' · ')+'</small>';
+      if(g.setsToWin>1) detail+='<small>Sets '+g.sets[i]+' · manches '+g.legs[i]+'</small>';
+      else if(g.legsToWin>1) detail+='<small>Manches '+g.legs[i]+' / '+g.legsToWin+'</small>';
+      if(g.mode!=='Cricket') detail+='<small>Moyenne '+matchAverage(g,i)+'</small>';
+    }
+    return '<div class="score '+(g.player===i?'active':'')+'"><span>'+esc(name)+'</span><strong>'+esc(g.scores[i])+'</strong>'+
+      detail+footballLabel(g.clubs?.[i],g.clubDetails?.[i]||null)+'</div>';
+  }).join('')+'</div>';
+}
+function cricketTable(g) {
+  if(g.mode!=='Cricket' || g.practice) return '';
+  const symbol=['·','/','✕','⊗'];
+  return '<div class="table-wrap"><table class="cricket-table"><tr><th></th>'+g.names.map((n,i)=>
+    '<th class="'+(g.player===i?'active':'')+'">'+esc(n)+'</th>').join('')+'</tr>'+
+    MATCH_TARGETS.map((t,row)=>'<tr><th>'+(t===25?'Bull':t)+'</th>'+g.marks.map((marks,i)=>
+      '<td class="'+(g.player===i?'active':'')+'" aria-label="'+marks[row]+' sur 3">'+symbol[marks[row]]+'</td>').join('')+'</tr>').join('')+
+    '</table></div>';
+}
+function totalEntry(g,canPlay) {
+  if(!g.match || g.mode==='Cricket' || g.winner!=null) return '';
+  const off=!canPlay || g.turn.length?'disabled':'';
+  return '<form class="panel total" id="total-form"><label>Total de la volée (3 fléchettes)'+
+    '<input name="total" type="number" inputmode="numeric" min="0" max="180" placeholder="ex. 60" required '+off+'></label>'+
+    '<button class="primary" type="submit" '+off+'>Valider</button></form>';
+}
+// À appeler après chaque fléchette ou volée d'une partie locale.
+function afterLocalTurn(g,before) {
+  if(g.winner!=null) {
+    if(!g.recordId) g.recordId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+    saveMatchStats(g); saveHistory(g); clubSpeak(g.names[g.winner]+' gagne la partie');
+  } else if(!g.turn.length) {
+    const next=g.teams?matchThrower(g)+', '+g.names[g.player]:g.names[g.player];
+    let score='';
+    if(g.legNo!==before.legNo) score=g.notice+'. ';
+    else if(g.mode!=='Cricket') score=(g.startScoreSpoken??'')+'. ';
+    clubSpeak(score+'Au tour de '+next);
+  }
+  state.message=g.notice||''; state.multiplier=1; render();
+  clubScheduleBot();
+}
+function saveMatchStats(g) {
+  try {
+    const rows=JSON.parse(localStorage.getItem('dartClubPerformance')||'[]');
+    const entry={id:g.recordId,date:new Date().toISOString(),...matchRecordRow(g)};
+    localStorage.setItem('dartClubPerformance',JSON.stringify([entry,...rows.filter(r=>r.id!==g.recordId)].slice(0,200)));
+  } catch (_) {}
+}
+function pushUndo(g) {
+  state.undo.push(clone(g));
+  if(state.undo.length>300) state.undo.shift();
+}
+
+if(typeof document!=='undefined') {
+  const readField=el=>{
+    const {field,i,j}=el.dataset, value=el.value;
+    if(field==='name' || field==='club') setupData.players[i][field]=value;
+    else if(field==='teamName') setupData.teams[i].name=value;
+    else if(field==='teamClub') setupData.teams[i].club=value;
+    else if(field==='member') setupData.teams[i].members[j]=value;
+    else if(field==='doubleOut') setupData.doubleOut=value==='true';
+    else setupData[field]=value;
+    saveSetup();
+  };
+  document.addEventListener('input',e=>{if(e.target.dataset?.field) readField(e.target);});
+  document.addEventListener('change',e=>{
+    const form=e.target.closest?.('#local-form');
+    if(!form) return;
+    if(e.target.name==='mode') {state.mode=e.target.value; render();}
+    else if(e.target.dataset.field) {
+      readField(e.target);
+      if(['opponent','format'].includes(e.target.dataset.field)) render();
+    }
+  });
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-local]');
+    if(!b || b.disabled) return;
+    const action=b.dataset.local, i=Number(b.dataset.i), d=setupData;
+    if(action==='rematch') {
+      const g=state.game;
+      startMatch(createMatch(g.config,g.firstStarter+1)); return;
+    }
+    if(action==='add-player' && d.players.length<8) d.players.push({name:'',club:''});
+    if(action==='remove-player' && d.players.length>1) d.players.splice(i,1);
+    if(action==='up' && i>0) [d.players[i-1],d.players[i]]=[d.players[i],d.players[i-1]];
+    if(action==='add-team' && d.teams.length<4) d.teams.push({name:'Équipe '+(d.teams.length+1),club:'',members:['','']});
+    if(action==='remove-team' && d.teams.length>2) d.teams.splice(i,1);
+    if(action==='add-member' && d.teams[i].members.length<4) d.teams[i].members.push('');
+    if(action==='remove-member' && d.teams[i].members.length>2) d.teams[i].members.splice(Number(b.dataset.j),1);
+    saveSetup(); render();
+  });
+  document.addEventListener('submit',e=>{
+    if(e.target.id!=='total-form') return;
+    e.preventDefault();
+    const g=state.game;
+    if(!g?.match || clubBotTurn(g)) return;
+    const raw=String(new FormData(e.target).get('total')).trim(), total=raw===''?NaN:Number(raw);
+    let onDouble=true;
+    if(g.doubleOut && total===g.scores[g.player] && total<=170 && !IMPOSSIBLE_DOUBLE_FINISH.includes(total))
+      onDouble=confirm('La dernière fléchette était-elle un double ?');
+    const before=clone(g), error=matchTotal(g,total,onDouble);
+    if(error) {state.message=error; render(); return;}
+    state.undo.push(before);
+    g.startScoreSpoken=g.notice==='Tour annulé'?'Tour annulé':total;
+    afterLocalTurn(g,before);
+  });
+}
+if(typeof module!=='undefined') module.exports={createMatch,matchHit,matchTotal,matchThrower,matchRecordRow};
