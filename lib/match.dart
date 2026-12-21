@@ -1,7 +1,7 @@
 import 'board.dart';
 
 const footballClubIds={
-  'psg','om','ol','monaco','lille','lens','asse','rennes','nantes','bordeaux',
+  'psg','om','ol','monaco','lille','lens','asse','rennes','nantes','bordeaux','m8',
   'real','barca','atleti','liverpool','united','city','arsenal','chelsea',
   'bayern','dortmund','juve','milan','inter','napoli','benfica','porto',
   'angers','auxerre','brest','lorient','havre','nice','parisfc','strasbourg','toulouse',
