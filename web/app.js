@@ -56,7 +56,7 @@ function home() {
     '<button class="primary" data-action="setup" data-mode="501">Nouvelle partie</button></div>'+
     '<div class="hero-art">'+board(false)+'</div></section>'+
     '<section class="panel feature"><div><div class="eyebrow">PROFIL JOUEUR</div><h3>'+esc(clubProfile.name||'Mon profil')+'</h3>'+
-    (footballLabel(clubProfile.club)||'<p class="muted">Choisis ton club de football.</p>')+'</div>'+
+    footballLabel(clubProfile.club)+'</div>'+
     '<button class="secondary" data-nav="profile">Mon club</button></section>'+
     '<div class="section-head"><div><div class="eyebrow">JEU LOCAL</div><h2>Choisir un mode</h2></div></div>'+
     '<section class="cards">'+['501','301','Cricket'].map((m,i)=>
