@@ -59,7 +59,7 @@ class Peer {
           String id=code(6);
           while(rooms.containsKey(id)) { id=code(6); }
           final r=Room(id,OnlineMatch(mode as String,name,'En attente'));
-          r.match.clubs[0]=footballClubId(m['club']);
+          r.match.setClub(0,m['club'],m['clubDetails']);
           rooms[id]=r; attach(r,0); return;
         }
         final r=rooms[(m['code'] as String? ?? '').trim().toUpperCase()];
@@ -70,7 +70,7 @@ class Peer {
           attach(r,i); return;
         }
         if(r.joined) { error('Partie complète'); return; }
-        r.joined=true; r.match.names[1]=name; r.match.clubs[1]=footballClubId(m['club']); attach(r,1); return;
+        r.joined=true; r.match.names[1]=name; r.match.setClub(1,m['club'],m['clubDetails']); attach(r,1); return;
       }
       final r=room;
       if(r==null) { error('Rejoignez une partie'); return; }
