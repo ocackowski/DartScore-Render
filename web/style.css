@@ -132,4 +132,5 @@ input, select { width: 100%; color: var(--text); background: #111a28; border: 1p
   background: linear-gradient(145deg,var(--club-a) 0 48%,var(--club-b) 49% 62%,var(--club-a) 63%);
   color: white; text-shadow: 0 1px 3px #000,1px 0 2px #000,-1px 0 2px #000; font-size: 10px; font-weight: 950; }
 .profile-preview { min-height: 48px; display: flex; align-items: center; }
+#football-custom[hidden] { display: none; }
 .score .football-label { display: flex; }

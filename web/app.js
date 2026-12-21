@@ -117,7 +117,7 @@ function gamePage() {
   const status=g.winner===-1?'Égalité':g.winner!=null ? esc(g.names[g.winner])+' gagne !' :
     state.online && !state.ready ? 'En attente des deux joueurs' : 'Tour de '+esc(g.names[g.player]);
   const scores=g.names.map((n,i)=>'<div class="score '+(g.player===i?'active':'')+'"><span>'+esc(n)+'</span>'+
-    '<strong>'+esc(g.scores[i])+'</strong>'+footballLabel(g.clubs?.[i])+'</div>').join('');
+    '<strong>'+esc(g.scores[i])+'</strong>'+footballLabel(g.clubs?.[i],g.clubDetails?.[i]||null)+'</div>').join('');
   const marks=g.mode==='Cricket' ? '<div class="cricket">'+cricket.map((n,i)=>
     '<div><b>'+n+'</b><br>'+esc(g.marks[0][i])+' / '+esc(g.marks[1][i])+'</div>').join('')+'</div>' : '';
   return '<div class="section-head"><div><div class="eyebrow">'+(state.online?'SALON '+esc(state.room):'JEU LOCAL')+'</div><h2>'+esc(g.mode)+'</h2></div>'+
@@ -150,6 +150,7 @@ function startLocal(form) {
     player:0,winner:null,turn:[],last:[],notice:null,startScore:0};
   state.game.bot=data.get('opponent')==='bot'?Number(data.get('level')):0;
   state.game.clubs=[data.get('firstClub')||'',state.game.bot?'':data.get('secondClub')||''];
+  state.game.clubDetails=state.game.clubs.map(id=>id==='custom'?clubProfile.custom:null);
   state.setupBot=false;
   if(state.game.bot) state.game.names[1]='Adversaire virtuel';
   state.game.hits=[[],[]];
@@ -264,7 +265,11 @@ document.addEventListener('submit',event=>{
   if (event.target.id==='local-form') startLocal(event.target);
   if(event.target.id==='football-profile') {
     const f=new FormData(event.target);
-    clubProfile={name:String(f.get('name')||'').trim().slice(0,30),club:footballClub(f.get('club'))?f.get('club'):''};
+    const custom={name:String(f.get('customName')||'').trim().slice(0,50),a:f.get('customA'),b:f.get('customB')};
+    if(f.get('club')==='custom' && !custom.name) {alert('Indique le nom de ton club.'); return;}
+    clubProfile={name:String(f.get('name')||'').trim().slice(0,30),
+      club:f.get('club')==='custom'?'custom':footballClub(f.get('club'))?f.get('club'):'',
+      custom:f.get('club')==='custom'?custom:clubProfile.custom};
     try {localStorage.setItem('dartFootballProfile',JSON.stringify(clubProfile));} catch (_) {}
     state.page='home'; render();
   }
@@ -272,7 +277,8 @@ document.addEventListener('submit',event=>{
     const f=new FormData(event.target), action=event.submitter?.value||'create', name=String(f.get('name')).trim(),
       code=String(f.get('code')).trim().toUpperCase();
     if (!name || (action==='join' && code.length!==6)) {state.message='Indique ton nom et un code de six caractères pour rejoindre.'; render(); return;}
-    connect(action,{name,mode:f.get('mode'),code,club:f.get('club')});
+    connect(action,{name,mode:f.get('mode'),code,club:f.get('club'),
+      clubDetails:f.get('club')==='custom'?clubProfile.custom:null});
   }
 });
 document.addEventListener('click',async event=>{
