@@ -89,6 +89,12 @@ input, select { width: 100%; color: var(--text); background: #111a28; border: 1p
 .code { font-size: 28px; font-weight: 900; letter-spacing: .18em; color: var(--lime); }
 .cricket { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; margin: 12px 0; text-align: center; font-size: 12px; }
 .cricket div { background: #111a28; border-radius: 7px; padding: 6px 1px; color: var(--muted); }
+.camera-dialog { color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 18px; width: min(94vw,560px); max-height: 92dvh; overflow: auto; }
+.camera-dialog::backdrop { background: #080e19cc; }
+.camera-dialog video, .camera-dialog canvas { display: block; max-width: 100%; max-height: 52dvh; width: auto; height: auto; margin: 12px auto; border-radius: 13px; background: #111a28; }
+.camera-dialog canvas.calibrating { cursor: crosshair; touch-action: manipulation; }
+.camera-dialog .row { margin-top: 12px; }
+.camera-dialog [hidden] { display: none; }
 @media(max-width: 700px) {
   .topbar { height: 61px; padding: 0 16px; }
   main { padding: 16px 14px 100px; }

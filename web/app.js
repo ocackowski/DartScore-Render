@@ -119,6 +119,7 @@ function gamePage() {
     Array.from({length:20},(_,i)=>'<button data-action="hit" data-n="'+(i+1)+'" '+(!canPlay?'disabled':'')+'>'+(i+1)+'</button>').join('')+
     '<button data-action="bull" '+(!canPlay || state.multiplier===3?'disabled':'')+'>Bull</button>'+
     '<button data-action="miss" '+(!canPlay?'disabled':'')+'>Raté</button></div></div>'+
+    '<button class="secondary" data-action="camera" '+(!canPlay?'disabled':'')+'>📷 Score par caméra</button>'+
     (!state.online?'<button class="secondary" data-action="undo" '+(!state.undo.length || g.winner!=null?'disabled':'')+'>Annuler le dernier coup</button>':'')+
     (state.online && !state.socket?'<button class="secondary" data-action="resume">Se reconnecter</button>':'')+
     (g.winner!=null?'<button class="primary" data-action="leave">Terminer</button>':'')+'</div></div></div>';
@@ -258,6 +259,7 @@ document.addEventListener('click',async event=>{
     case 'hit': play(Number(b.dataset.n),state.multiplier); break;
     case 'bull': play(25,state.multiplier); break;
     case 'miss': play(0,1); break;
+    case 'camera': openCamera(); break;
     case 'undo':
       if (state.undo.length) {state.game=state.undo.pop(); state.message=''; render();} break;
     case 'leave': if (leave()) render(); break;

@@ -1,6 +1,10 @@
 # Dart Score Club Web
 
-Version web installable depuis le navigateur sur iPhone et Android. Elle comprend la cible tactile, les modes 301, 501 et Cricket, les salons en ligne et un historique local. La détection automatique par caméra de l’application Flutter n’est pas incluse.
+Version web installable depuis le navigateur sur iPhone et Android. Elle comprend la cible tactile, les modes 301, 501 et Cricket, les salons en ligne, un historique local et une assistance photo expérimentale.
+
+## Caméra
+
+Pendant une partie, ouvrir Score par caméra. Autoriser la caméra dans le navigateur, fixer la caméra face à la cible et prendre une référence. Toucher le centre du bull, le bord extérieur du double 20 puis celui du double 6. Après un seul lancer, prendre la seconde photo et vérifier la proposition avant de la confirmer. Les photos sont traitées sur l’appareil. Les mouvements, les ombres et les fléchettes qui se chevauchent peuvent fausser la détection.
 
 ## Utilisation
 

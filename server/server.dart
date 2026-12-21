@@ -113,7 +113,7 @@ Future<void> main() async {
   await for(final request in server) {
     if(!WebSocketTransformer.isUpgradeRequest(request)) {
       final assets = <String, String>{
-        '/':'index.html', '/index.html':'index.html', '/app.js':'app.js',
+        '/':'index.html', '/index.html':'index.html', '/app.js':'app.js', '/camera.js':'camera.js',
         '/style.css':'style.css', '/manifest.json':'manifest.json',
         '/sw.js':'sw.js', '/icon-192.png':'icon-192.png', '/icon-512.png':'icon-512.png',
       };
