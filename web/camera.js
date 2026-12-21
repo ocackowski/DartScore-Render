@@ -131,7 +131,7 @@ function openCamera() {
   });
   function playable() {
     const game=state.game;
-    return !!game && game.winner==null && (!state.online ||
+    return !!game && game.winner==null && !clubBotTurn(game) && (!state.online ||
       (state.ready && state.socket && !state.pending && game.player===state.seat));
   }
   function pauseLive(text) {

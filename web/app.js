@@ -13,7 +13,7 @@ function historyList() {
 function saveHistory(game) {
   try {
     const list = historyList();
-    list.unshift({date:new Date().toISOString(),mode:game.mode,names:game.names,winner:game.winner,scores:game.scores});
+    list.unshift({id:game.recordId,date:new Date().toISOString(),mode:game.mode,names:game.names,winner:game.winner,scores:game.scores});
     localStorage.setItem('dartScoreHistory',JSON.stringify(list.slice(0,100)));
   } catch (_) {}
 }
@@ -59,6 +59,8 @@ function home() {
     '<section class="cards">'+['501','301','Cricket'].map((m,i)=>
       '<button class="mode" data-action="setup" data-mode="'+m+'"><span class="badge">'+['01','02','C'][i]+'</span><h3>'+m+'</h3><p>'+
       ['Le grand classique','Une partie rapide','Ferme les secteurs'][i]+'</p></button>').join('')+'</section>'+
+    '<section class="panel feature"><div><div class="eyebrow">BIBLIOTHÈQUE</div><h3>Jeux et entraînements</h3><p class="muted">Modes supplémentaires, bot et voix.</p></div>'+
+    '<button class="primary" data-nav="library">Explorer</button></section>'+
     '<section class="panel feature"><div><div class="eyebrow">MULTIJOUEUR</div><h3>Jouer avec un ami</h3><p class="muted">Crée un salon et partage le code.</p></div>'+
     '<button class="secondary" data-nav="online">En ligne</button></section>';
 }
@@ -66,13 +68,15 @@ function title(kicker,heading,detail) {
   return '<div class="page-title"><div class="eyebrow">'+kicker+'</div><h1>'+heading+'</h1><p class="muted">'+detail+'</p></div>';
 }
 function modeOptions(selected) {
-  return ['501','301','Cricket'].map(m=>'<option '+(m===selected?'selected':'')+'>'+m+'</option>').join('');
+  return ['501','301','701','Cricket'].map(m=>'<option '+(m===selected?'selected':'')+'>'+m+'</option>').join('');
 }
 function setup() {
   return title('JEU LOCAL','Nouvelle partie','Configure les deux joueurs.')+
     '<form class="panel form" id="local-form"><label>Mode de jeu<select name="mode">'+modeOptions(state.mode)+'</select></label>'+
     '<label>Premier joueur<input name="first" maxlength="30" value="Joueur 1" required></label>'+
     '<label>Second joueur<input name="second" maxlength="30" value="Joueur 2" required></label>'+
+    '<label>Adversaire<select name="opponent"><option value="human" '+(!state.setupBot?'selected':'')+'>Joueur sur cet appareil</option><option value="bot" '+(state.setupBot?'selected':'')+'>Adversaire virtuel</option></select></label>'+
+    '<label>Niveau du bot<select name="level">'+[1,2,3,4,5].map(n=>'<option '+(n===2?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
     '<button class="primary" type="submit">Commencer</button><button class="secondary" type="button" data-nav="home">Retour</button></form>';
 }
 function lobby() {
@@ -93,6 +97,7 @@ function lobby() {
 function historyPage() {
   const items=historyList();
   return title('STATISTIQUES','Historique','Tes dernières parties locales sur cet appareil.')+
+    '<p class="space-bottom"><button class="primary" data-nav="stats">Statistiques détaillées</button></p>'+
     '<section class="panel">'+(items.length?items.map(g=>
       '<div class="history-item"><div><h3>'+esc(g.names[g.winner])+' gagne</h3><p class="muted">'+esc(g.names.join(' · '))+'</p></div>'+
       '<div><b>'+esc(g.mode)+'</b><p class="muted">'+new Date(g.date).toLocaleDateString('fr-FR')+'</p></div></div>').join(''):
@@ -101,9 +106,9 @@ function historyPage() {
 function gamePage() {
   const g=state.game;
   if (!g) return lobby();
-  const canPlay=g.winner==null && (!state.online || (state.ready && state.seat===g.player && !state.pending));
+  const canPlay=g.winner==null && !clubBotTurn(g) && (!state.online || (state.ready && state.seat===g.player && !state.pending));
   const turn=Array.isArray(g.turn)?g.turn:[];
-  const status=g.winner!=null ? esc(g.names[g.winner])+' gagne !' :
+  const status=g.winner===-1?'Égalité':g.winner!=null ? esc(g.names[g.winner])+' gagne !' :
     state.online && !state.ready ? 'En attente des deux joueurs' : 'Tour de '+esc(g.names[g.player]);
   const scores=g.names.map((n,i)=>'<div class="score '+(g.player===i?'active':'')+'"><span>'+esc(n)+'</span><strong>'+esc(g.scores[i])+'</strong></div>').join('');
   const marks=g.mode==='Cricket' ? '<div class="cricket">'+cricket.map((n,i)=>
@@ -111,7 +116,7 @@ function gamePage() {
   return '<div class="section-head"><div><div class="eyebrow">'+(state.online?'SALON '+esc(state.room):'JEU LOCAL')+'</div><h2>'+esc(g.mode)+'</h2></div>'+
     '<button class="secondary" data-action="leave">Quitter</button></div>'+notice()+
     '<div class="game-layout"><div class="board-wrap">'+board(canPlay)+'</div><div>'+
-    '<div class="scores">'+scores+'</div><div class="turn">'+status+'</div>'+
+    '<div class="scores">'+scores+'</div><div class="turn">'+status+'</div>'+clubHint(g)+
     '<p class="muted">'+(turn.length?esc(turn.join(' · ')):'Sélectionne un secteur sur la cible.')+'</p>'+marks+
     '<div class="controls"><div class="panel"><h3>Saisie rapide</h3><p class="muted">Choisis le multiplicateur puis le numéro.</p>'+
     '<div class="seg">'+[1,2,3].map(m=>'<button data-action="mult" data-value="'+m+'" class="'+(state.multiplier===m?'active':'')+'">'+
@@ -120,13 +125,13 @@ function gamePage() {
     '<button data-action="bull" '+(!canPlay || state.multiplier===3?'disabled':'')+'>Bull</button>'+
     '<button data-action="miss" '+(!canPlay?'disabled':'')+'>Raté</button></div></div>'+
     '<button class="secondary" data-action="camera" '+(!canPlay?'disabled':'')+'>📷 Score par caméra</button>'+
-    (!state.online?'<button class="secondary" data-action="undo" '+(!state.undo.length || g.winner!=null?'disabled':'')+'>Annuler le dernier coup</button>':'')+
+    (!state.online?'<button class="secondary" data-action="undo" '+(!state.undo.length?'disabled':'')+'>Annuler le dernier coup</button>':'')+
     (state.online && !state.socket?'<button class="secondary" data-action="resume">Se reconnecter</button>':'')+
     (g.winner!=null?'<button class="primary" data-action="leave">Terminer</button>':'')+'</div></div></div>';
 }
 function render() {
   app.innerHTML=state.page==='home'?home():state.page==='setup'?setup():state.page==='history'?historyPage():
-    state.page==='online'?lobby():gamePage();
+    state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='stats'?clubStats():gamePage();
   document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',
     b.dataset.nav===(state.page==='game'?(state.online?'online':'home'):state.page)));
 }
@@ -135,12 +140,18 @@ function startLocal(form) {
   state.game={mode,names:[String(data.get('first')).trim()||'Joueur 1',String(data.get('second')).trim()||'Joueur 2'],
     scores:mode==='Cricket'?[0,0]:[Number(mode),Number(mode)],marks:[Array(7).fill(0),Array(7).fill(0)],
     player:0,winner:null,turn:[],last:[],notice:null,startScore:0};
+  state.game.bot=data.get('opponent')==='bot'?Number(data.get('level')):0;
+  state.setupBot=false;
+  if(state.game.bot) state.game.names[1]='Adversaire virtuel';
+  state.game.hits=[[],[]];
   state.online=false; state.undo=[]; state.message=''; state.page='game'; state.multiplier=1; render();
 }
 function localHit(n,m) {
   const g=state.game;
   if (!g || g.winner!=null) return;
+  if(g.practice) {clubPracticeHit(n,m); return;}
   state.undo.push(clone(g));
+  if(g.hits) g.hits[g.player].push([n,m]);
   if (!g.turn.length) g.startScore=g.scores[g.player];
   g.notice=null; g.turn.push(hitLabel(n,m));
   const end=()=>{g.last=g.turn; g.turn=[]; g.player=1-g.player;};
@@ -163,11 +174,14 @@ function localHit(n,m) {
     }
   }
   if (g.winner==null && g.turn.length===3) end();
-  if (g.winner!=null) saveHistory(g);
+  if (g.winner!=null) {clubRecord(g); saveHistory(g); clubSpeak(g.names[g.winner]+' gagne');}
+  else if(!g.turn.length) clubSpeak('Tour de '+g.names[g.player]);
   state.message=g.notice||''; state.multiplier=1; render();
+  clubScheduleBot();
 }
 function play(n,m) {
   if (state.page!=='game' || !state.game) return;
+  if(clubBotTurn(state.game)) return;
   if (!state.online) {localHit(n,m); return;}
   if (!state.socket || !state.ready || state.game.player!==state.seat || state.game.winner!=null || state.pending) return;
   state.pending=true; state.socket.send(JSON.stringify({type:'hit',number:n,multiplier:m})); render();
@@ -254,14 +268,20 @@ document.addEventListener('click',async event=>{
   if (event.target.closest('#brand')) {navigate('home'); return;}
   const b=event.target.closest('[data-action]'); if (!b || b.disabled) return;
   switch (b.dataset.action) {
-    case 'setup': state.mode=b.dataset.mode; state.page='setup'; state.message=''; render(); break;
+    case 'setup': state.mode=b.dataset.mode; state.setupBot=false; state.page='setup'; state.message=''; render(); break;
     case 'mult': state.multiplier=Number(b.dataset.value); render(); break;
     case 'hit': play(Number(b.dataset.n),state.multiplier); break;
     case 'bull': play(25,state.multiplier); break;
     case 'miss': play(0,1); break;
     case 'camera': openCamera(); break;
     case 'undo':
-      if (state.undo.length) {state.game=state.undo.pop(); state.message=''; render();} break;
+      if (state.undo.length) {
+        if(state.game?.winner!=null) clubForget(state.game.recordId);
+        state.game=state.undo.pop(); state.message=''; render(); clubScheduleBot();
+      } break;
+    case 'practice': clubStartPractice(b.dataset.mode); break;
+    case 'bot': state.mode='501'; state.setupBot=true; state.page='setup'; render(); break;
+    case 'voice': clubToggleVoice(); render(); break;
     case 'leave': if (leave()) render(); break;
     case 'resume': connect('resume'); break;
     case 'copy':

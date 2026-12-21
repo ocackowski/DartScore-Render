@@ -1,0 +1,241 @@
+// Local practice games and club preferences.
+const clubModes = {
+  'Count Up':'8 tours pour atteindre le plus grand total.',
+  'Horloge':'Atteins les simples de 1 à 20, puis le bull.',
+  'Tour du monde':'Atteins les nombres de 1 à 20 dans l’ordre.',
+  'Segments':'10 tours de trois fléchettes.',
+  'Bob’s 27':'Commence à 27 et vise les doubles de 1 à 20.',
+  '121 Checkout':'Termine chaque cible en double en trois tours maximum.',
+  'Shanghai':'7 tours, simples, doubles et triples.',
+  'Bermuda':'12 cibles, trois fléchettes par cible.',
+  'Gotcha':'Atteins 301 exactement et remets ton adversaire à zéro.',
+  'Killer':'Deux joueurs visent leurs doubles et éliminent les vies adverses.'
+};
+let clubVoice=false;
+try { clubVoice=localStorage.getItem('dartClubVoice')==='true'; } catch (_) {}
+function clubSpeak(text) {
+  if(!clubVoice || !('speechSynthesis' in window)) return;
+  try {
+    const speech=new SpeechSynthesisUtterance(text);
+    speech.lang='fr-FR'; speechSynthesis.cancel(); speechSynthesis.speak(speech);
+  } catch (_) {}
+}
+function clubToggleVoice() {
+  clubVoice=!clubVoice;
+  try {localStorage.setItem('dartClubVoice',String(clubVoice));} catch (_) {}
+  if(clubVoice) clubSpeak('Annonces vocales activées');
+}
+function clubLibrary() {
+  return title('DART SCORE CLUB','Jeux et entraînements','Choisis une activité locale ou un adversaire virtuel.')+
+    '<section class="panel feature"><div><h3>Annonces vocales</h3><p class="muted">Voix française du navigateur.</p></div>'+
+    '<button class="secondary" data-action="voice" aria-pressed="'+clubVoice+'">'+(clubVoice?'Activées':'Désactivées')+'</button></section>'+
+    '<section class="panel feature"><div><h3>Adversaire virtuel</h3><p class="muted">X01 ou Cricket, cinq niveaux.</p></div>'+
+    '<button class="primary" data-action="bot">Configurer</button></section>'+
+    '<div class="section-head"><h2>Modes disponibles</h2></div><section class="club-grid">'+
+    Object.entries(clubModes).map(([m,d])=>'<button class="mode" data-action="practice" data-mode="'+esc(m)+'">'+
+      '<span class="badge">◎</span><h3>'+esc(m)+'</h3><p>'+esc(d)+'</p></button>').join('')+'</section>';
+}
+function clubBotTurn(g) { return !!g && !!g.bot && g.player===1 && g.winner==null && !state.online; }
+function clubCheckout(score,darts) {
+  if(score<2 || score>170 || darts<1) return null;
+  const hits=[];
+  for(let n=20;n>=1;n--) hits.push([n,3]);
+  hits.push([25,2]);
+  for(let n=20;n>=1;n--) hits.push([n,2]);
+  hits.push([25,1]);
+  for(let n=20;n>=1;n--) hits.push([n,1]);
+  const memo=new Map();
+  function find(left,k) {
+    const key=left+','+k;
+    if(memo.has(key)) return memo.get(key);
+    for(const [n,m] of hits) {
+      const rest=left-n*m;
+      if(k===1) {if(rest===0 && m===2) return [[n,m]]; continue;}
+      if(rest<2 || rest>60*(k-1)) continue;
+      const tail=find(rest,k-1);
+      if(tail) {const route=[[n,m],...tail]; memo.set(key,route); return route;}
+    }
+    memo.set(key,null); return null;
+  }
+  for(let k=1;k<=darts;k++) {const result=find(score,k); if(result) return result;}
+  return null;
+}
+function clubScheduleBot() {
+  const g=state.game;
+  if(!clubBotTurn(g) || g.botPending) return;
+  g.botPending=true;
+  setTimeout(()=>{
+    g.botPending=false;
+    if(state.game!==g || state.page!=='game' || !clubBotTurn(g)) return;
+    let aim=[20,3];
+    if(g.mode==='Cricket') {
+      const i=g.marks[1].findIndex(x=>x<3);
+      if(i>=0) aim=[cricket[i],cricket[i]===25?2:3];
+    } else {
+      const route=clubCheckout(g.scores[1],3-g.turn.length);
+      if(route) aim=route[0];
+    }
+    if(Math.random()>[.20,.33,.47,.62,.78][g.bot-1]) {
+      const i=sectors.indexOf(aim[0]);
+      aim=[i<0?20:sectors[(i+(Math.random()<.5?1:19))%20],1];
+    }
+    localHit(aim[0],aim[1]);
+  },700);
+}
+function clubHint(g) {
+  if(state.online || g.winner!=null) return '';
+  if(g.practice) return '<div class="turn">'+esc(clubInstruction(g))+'</div>';
+  if(g.mode==='Cricket' || g.scores[g.player]>170) return '';
+  const route=clubCheckout(g.scores[g.player],3-g.turn.length);
+  return '<p class="checkout">Sortie suggérée · '+(route?route.map(h=>hitLabel(...h)).join(' → '):'Impossible sur les fléchettes restantes')+'</p>';
+}
+function clubStartPractice(mode) {
+  if(!Object.prototype.hasOwnProperty.call(clubModes,mode)) return;
+  const count=['Gotcha','Killer'].includes(mode)?2:1;
+  const fill=v=>Array(count).fill(v);
+  state.game={mode,practice:true,names:count===1?['Toi']:['Joueur 1','Joueur 2'],
+    scores:fill(mode==='Bob’s 27'?27:0),progress:fill(0),rounds:fill(0),remaining:fill(mode==='121 Checkout'?121:301),
+    levels:fill(121),lives:fill(3),start:fill(mode==='121 Checkout'?121:0),
+    hits:Array.from({length:count},()=>[]),player:0,winner:null,turn:[],last:[],turnHits:[]};
+  state.online=false; state.undo=[]; state.message=''; state.page='game'; state.multiplier=1; render();
+}
+function clubTarget(g) {
+  const p=g.player,r=g.rounds[p];
+  switch(g.mode) {
+    case 'Horloge': case 'Tour du monde': return g.progress[p]>=20?25:g.progress[p]+1;
+    case 'Segments': return [20,19,18,17,16,15,14,13,12,25][Math.min(9,r)];
+    case 'Bob’s 27': return Math.min(20,r+1);
+    case 'Shanghai': return Math.min(7,r+1);
+    case 'Bermuda': return [12,13,14,-1,15,16,17,-2,18,19,20,25][Math.min(11,r)];
+    case 'Killer': return p===0?20:19;
+    default: return 0;
+  }
+}
+function clubInstruction(g) {
+  const p=g.player,t=clubTarget(g);
+  if(g.mode==='Count Up') return 'Tour '+(g.rounds[p]+1)+' / 8';
+  if(g.mode==='121 Checkout') return 'Reste '+g.remaining[p]+' · cible '+g.levels[p];
+  if(g.mode==='Gotcha') return 'Reste '+(301-g.scores[p]);
+  if(g.mode==='Killer') return 'Doubles '+(p===0?'20':'19')+' · vies '+g.lives.join(' / ');
+  return 'Cible '+(t===25?'Bull':t===-1?'Doubles':t===-2?'Triples':t);
+}
+function clubPracticeHit(n,m) {
+  const g=state.game,p=g.player,t=clubTarget(g),pts=n*m;
+  state.undo.push(clone(g));
+  if(!g.turn.length) g.start[p]=g.mode==='121 Checkout'?g.remaining[p]:g.scores[p];
+  g.hits[p].push([n,m]); g.turn.push(hitLabel(n,m)); g.turnHits.push([n,m]);
+  const end=()=>{
+    g.rounds[p]++; g.last=g.turn; g.turn=[]; g.turnHits=[];
+    g.player=(p+1)%g.names.length;
+    const limit={'Count Up':8,'Segments':10,'Bob’s 27':20,'Shanghai':7,'Bermuda':12}[g.mode];
+    if(limit && g.rounds.every(r=>r>=limit)) {
+      const max=Math.max(...g.scores), leaders=g.scores.map((s,i)=>s===max?i:-1).filter(i=>i>=0);
+      g.winner=leaders.length===1?leaders[0]:-1;
+    }
+  };
+  const matches=(a,b)=>t===-1?a>=1 && a<=20 && b===2:t===-2?a>=1 && a<=20 && b===3:a===t;
+  const all=g.turnHits;
+  switch(g.mode) {
+    case 'Count Up': g.scores[p]+=pts; break;
+    case 'Horloge': case 'Tour du monde':
+      if(n===t && (g.mode!=='Horloge' || t===25 || m===1)) {
+        g.progress[p]++; g.scores[p]++;
+        if(g.progress[p]>=(g.mode==='Horloge'?21:20)) g.winner=p;
+      } break;
+    case 'Segments': if(n===t) g.scores[p]+=m; break;
+    case 'Bob’s 27': if(n===t && m===2) g.scores[p]+=2*t; break;
+    case 'Shanghai': if(n===t) g.scores[p]+=pts; break;
+    case 'Bermuda': if(matches(n,m)) g.scores[p]+=pts; break;
+    case 'Gotcha':
+      if(g.scores[p]+pts>301) {g.scores[p]=g.start[p]; end();}
+      else {g.scores[p]+=pts; if(g.scores[p]===301) g.winner=p;
+        else if(g.scores[p]===g.scores[1-p]) g.scores[1-p]=0;}
+      break;
+    case '121 Checkout': {
+      const r=g.remaining[p]-pts;
+      if(r===0 && m===2) {
+        g.scores[p]++;
+        if(g.levels[p]>=170) g.winner=p;
+        else {g.levels[p]++; g.remaining[p]=g.levels[p]; g.progress[p]=0; end();}
+      } else if(r<2) {
+        g.remaining[p]=g.start[p]; g.progress[p]++;
+        if(g.progress[p]>=3) {g.progress[p]=0; g.remaining[p]=g.levels[p];}
+        end();
+      } else g.remaining[p]=r;
+      break;
+    }
+    case 'Killer':
+      if(m===2 && n===t) g.scores[p]++;
+      if(m===2 && n===(p===0?19:20) && --g.lives[1-p]<=0) g.winner=p;
+      break;
+  }
+  if(g.winner==null && g.turn.length===3) {
+    if(g.mode==='Bob’s 27') {
+      if(!all.some(([a,b])=>a===t && b===2)) g.scores[p]-=2*t;
+      if(g.scores[p]<=0) g.winner=p;
+    }
+    if(g.mode==='Bermuda' && !all.some(([a,b])=>matches(a,b))) g.scores[p]=Math.floor(g.scores[p]/2);
+    if(g.mode==='Shanghai' && [1,2,3].every(k=>all.some(([a,b])=>a===t && b===k))) g.winner=p;
+    if(g.mode==='121 Checkout') {
+      g.progress[p]++;
+      if(g.progress[p]>=3) {g.progress[p]=0; g.remaining[p]=g.levels[p];}
+    }
+    if(g.winner==null) end();
+  }
+  if(g.winner!=null) {clubRecord(g); if(g.names.length>1 && g.winner>=0) saveHistory(g); clubSpeak('Partie terminée');}
+  else if(!g.turn.length) clubSpeak('Tour terminé');
+  state.multiplier=1; state.message=''; render();
+}
+function clubRecord(g) {
+  if(!g.recordId) g.recordId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  try {
+    const rows=JSON.parse(localStorage.getItem('dartClubPerformance')||'[]');
+    const entry={id:g.recordId,date:new Date().toISOString(),mode:g.mode,names:g.names,
+      winner:g.winner,hits:g.hits,scores:g.scores};
+    localStorage.setItem('dartClubPerformance',JSON.stringify([entry,...rows.filter(r=>r.id!==g.recordId)].slice(0,200)));
+  } catch (_) {}
+}
+function clubForget(id) {
+  if(!id) return;
+  try {
+    const rows=JSON.parse(localStorage.getItem('dartClubPerformance')||'[]');
+    localStorage.setItem('dartClubPerformance',JSON.stringify(rows.filter(r=>r.id!==id)));
+    localStorage.setItem('dartScoreHistory',JSON.stringify(historyList().filter(r=>r.id!==id)));
+  } catch (_) {}
+}
+let clubSelected='Tous';
+function clubStats() {
+  let rows=[];
+  try {rows=JSON.parse(localStorage.getItem('dartClubPerformance')||'[]');} catch (_) {}
+  const names=[...new Set(rows.flatMap(r=>r.names))];
+  if(clubSelected!=='Tous' && !names.includes(clubSelected)) clubSelected='Tous';
+  let darts=0,points=0,wins=0,games=0;
+  const sectors=Array(26).fill(0);
+  for(const row of rows) {
+    let included=false;
+    row.names.forEach((name,p)=>{
+      if(clubSelected!=='Tous' && name!==clubSelected) return;
+      included=true;
+      if(row.winner===p) wins++;
+      for(const [n,m] of row.hits[p]||[]) {
+        darts++; points+=n*m;
+        if(n>=0 && n<=25) sectors[n]++;
+      }
+    });
+    if(included) games++;
+  }
+  const max=Math.max(1,...sectors);
+  return title('STATISTIQUES','Tableau de bord','Parties locales enregistrées depuis cette version.')+
+    '<section class="panel"><label>Joueur<select id="club-player">'+['Tous',...names].map(n=>
+      '<option '+(n===clubSelected?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'+
+    '<div class="stat-grid">'+[['Parties',games],['Victoires',wins],['Fléchettes',darts],
+      ['Moyenne sur 3',darts?(points*3/darts).toFixed(2):'—']].map(([label,v])=>
+      '<div class="stat"><strong>'+v+'</strong><span>'+label+'</span></div>').join('')+'</div></section>'+
+    '<div class="section-head"><h2>Impacts par secteur</h2></div><section class="panel"><div class="heat-grid">'+
+    [...Array.from({length:20},(_,i)=>i+1),25].map(n=>'<div style="background:rgba(85,222,198,'+
+      (.06+.65*sectors[n]/max)+')"><b>'+(n===25?'Bull':n)+'</b><span>'+sectors[n]+'</span></div>').join('')+
+    '</div></section>';
+}
+document.addEventListener('change',event=>{
+  if(event.target.id==='club-player') {clubSelected=event.target.value; render();}
+});

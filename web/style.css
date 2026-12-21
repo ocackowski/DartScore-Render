@@ -114,3 +114,15 @@ input, select { width: 100%; color: var(--text); background: #111a28; border: 1p
   .section-head { margin: 21px 0 10px; }
   .feature { align-items: start; }
 }
+.club-grid, .stat-grid, .heat-grid { display: grid; gap: 12px; }
+.club-grid { grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); }
+.stat-grid { grid-template-columns: repeat(auto-fit,minmax(110px,1fr)); margin-top: 16px; }
+.stat, .heat-grid > div { background: var(--surface2); border-radius: 12px; padding: 12px; }
+.stat strong, .stat span, .heat-grid span { display: block; }
+.stat strong { font-size: 26px; color: var(--lime); }
+.stat span, .heat-grid span { color: var(--muted); font-size: 12px; }
+.heat-grid { grid-template-columns: repeat(auto-fit,minmax(48px,1fr)); gap: 6px; text-align: center; }
+.heat-grid > div { padding: 8px 3px; }
+.checkout { color: var(--teal); font-weight: 750; margin: 8px 0; }
+.space-bottom { margin-bottom: 14px; }
+.scores:has(> :only-child) { grid-template-columns: 1fr; }
