@@ -55,7 +55,7 @@ class Peer {
         if(type!='resume' && (name.isEmpty || name.length>30)) { error('Nom invalide'); return; }
         if(type=='create') {
           final mode=m['mode'];
-          if(!['301','501','Cricket'].contains(mode)) { error('Mode invalide'); return; }
+          if(!['301','501','701','Cricket'].contains(mode)) { error('Mode invalide'); return; }
           String id=code(6);
           while(rooms.containsKey(id)) { id=code(6); }
           final r=Room(id,OnlineMatch(mode as String,name,'En attente'));
@@ -114,6 +114,7 @@ Future<void> main() async {
     if(!WebSocketTransformer.isUpgradeRequest(request)) {
       final assets = <String, String>{
         '/':'index.html', '/index.html':'index.html', '/app.js':'app.js', '/camera.js':'camera.js',
+        '/club.js':'club.js',
         '/style.css':'style.css', '/manifest.json':'manifest.json',
         '/sw.js':'sw.js', '/icon-192.png':'icon-192.png', '/icon-512.png':'icon-512.png',
       };
