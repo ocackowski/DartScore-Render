@@ -8,6 +8,8 @@ function openCamera() {
     '<label id="camera-device-label" hidden>Caméra<select id="camera-device"></select></label>'+
     '<div class="notice" id="camera-message" role="status" hidden></div>'+
     '<div class="row"><button class="primary" data-camera="capture" disabled>Prendre la référence</button>'+
+    '<button class="primary" data-camera="live" hidden>Démarrer l’autoscoring</button>'+
+    '<button class="primary" data-camera="next" hidden>Cible vidée · reprendre</button>'+
     '<button class="primary" data-camera="confirm" hidden>Confirmer le score</button>'+
     '<button class="secondary" data-camera="reset" hidden>Recommencer</button></div>'+
     '<p class="muted" style="font-size:12px;margin-top:12px">Les photos restent sur cet appareil. Vérifie toujours le score proposé.</p>';
@@ -15,19 +17,27 @@ function openCamera() {
   const video=dialog.querySelector('video'), canvas=dialog.querySelector('canvas'), ctx=canvas.getContext('2d'),
     instruction=dialog.querySelector('#camera-instruction'), message=dialog.querySelector('#camera-message'),
     capture=dialog.querySelector('[data-camera="capture"]'), confirmButton=dialog.querySelector('[data-camera="confirm"]'),
+    liveButton=dialog.querySelector('[data-camera="live"]'), nextButton=dialog.querySelector('[data-camera="next"]'),
     reset=dialog.querySelector('[data-camera="reset"]'), device=dialog.querySelector('#camera-device');
   let stream=null, phase='reference', reference=null, anchors=[], proposed=null, generation=0;
+  let liveTimer=null, baseline=null, turnEmpty=null, previous=null, stable=0, candidate='', repeats=0,
+    livePlayer=0, liveCount=0, awaiting=null;
   const labels=['Touche le centre du bull sur la photo.','Touche le bord extérieur du double 20.','Touche le bord extérieur du double 6.'];
   function say(text) { message.textContent=text; message.hidden=!text; }
   function stop() {
     if (stream) {stream.getTracks().forEach(track=>track.stop()); stream=null;}
     video.srcObject=null;
   }
+  function stopLive() {
+    if (liveTimer!==null) clearInterval(liveTimer);
+    liveTimer=null; baseline=null; turnEmpty=null; previous=null; stable=0; candidate=''; repeats=0; awaiting=null;
+  }
   function resetCapture() {
+    stopLive();
     phase='reference'; reference=null; anchors=[]; proposed=null;
     video.hidden=false; canvas.hidden=true; canvas.classList.remove('calibrating');
     capture.hidden=false; capture.textContent='Prendre la référence'; capture.disabled=!stream || !video.videoWidth;
-    confirmButton.hidden=true; reset.hidden=true;
+    confirmButton.hidden=true; reset.hidden=true; liveButton.hidden=true; nextButton.hidden=true;
     instruction.textContent='Fixe la caméra face à la cible. Prends une photo avant le prochain lancer.';
     say('');
   }
@@ -48,6 +58,7 @@ function openCamera() {
   }
   async function start(deviceId) {
     const current=++generation;
+    stopLive();
     stop(); capture.disabled=true; say('Ouverture de la caméra…');
     if (!navigator.mediaDevices?.getUserMedia) {
       say('La caméra nécessite un navigateur compatible et une page HTTPS.'); return;
@@ -86,8 +97,9 @@ function openCamera() {
     if (anchors.length<3) instruction.textContent=labels[anchors.length];
     else {
       phase='detect'; canvas.classList.remove('calibrating'); canvas.hidden=true; video.hidden=false;
-      instruction.textContent='Sans déplacer la caméra, lance une seule fléchette puis prends la seconde photo.';
+      instruction.textContent='Démarre le direct avant de lancer, ou utilise la détection par photo.';
       capture.hidden=false; capture.textContent='Détecter le lancer'; capture.disabled=false;
+      liveButton.hidden=false;
     }
   });
   capture.addEventListener('click',()=>{
@@ -101,6 +113,7 @@ function openCamera() {
     if (phase==='detect') {
       proposed=compareDartPhotos(reference,image,anchors);
       phase='review'; video.hidden=true; canvas.hidden=false; capture.hidden=true; reset.hidden=false;
+      liveButton.hidden=true;
       ctx.putImageData(image,0,0);
       if (!proposed) {
         say('Détection incertaine. Recommence ou utilise la cible tactile.');
@@ -116,11 +129,88 @@ function openCamera() {
     if (!proposed) return;
     const hit=proposed; dialog.close(); play(hit.n,hit.m);
   });
+  function playable() {
+    const game=state.game;
+    return !!game && game.winner==null && (!state.online ||
+      (state.ready && state.socket && !state.pending && game.player===state.seat));
+  }
+  function pauseLive(text) {
+    stopLive(); phase='paused'; liveButton.hidden=true; nextButton.hidden=false;
+    capture.hidden=true; reset.hidden=false; confirmButton.hidden=true;
+    instruction.textContent='Autoscoring en pause.';
+    say(text);
+  }
+  function tick() {
+    if (phase!=='live' || !dialog.isConnected) return;
+    if (state.online && state.pending) return;
+    if (awaiting) {
+      if (!state.game || (state.game.player===awaiting.player && state.game.turn.length===awaiting.turn)) {
+        pauseLive('Le serveur n’a pas confirmé le coup. Vérifie le score avant de reprendre.'); return;
+      }
+      awaiting=null;
+    }
+    if (!playable() || state.game.player!==livePlayer || liveCount>=3) {
+      pauseLive(state.game?.winner!=null?'Partie terminée.':'Tour terminé ou connexion en attente. Vide la cible avant de reprendre.');
+      return;
+    }
+    const current=frame();
+    if (!current) return;
+    if (previous && photoChange(previous,current)<.0025) stable++; else stable=0;
+    previous=current;
+    if (stable<3) return;
+    const change=photoChange(baseline,current);
+    if (change>.14) {
+      pauseLive('Image trop différente. Vérifie la position de la caméra et recalibre si nécessaire.'); return;
+    }
+    if (change<.0005) {candidate=''; repeats=0; return;}
+    if (photoChange(turnEmpty,current)+.0004<photoChange(turnEmpty,baseline)) {
+      pauseLive('Retrait possible d’une fléchette. Vérifie le score et reprends lorsque la cible est prête.'); return;
+    }
+    const hit=compareDartPhotos(baseline,current,anchors);
+    if (!hit) {candidate=''; repeats=0; return;}
+    const key=hit.n+','+hit.m;
+    if (candidate===key) repeats++; else {candidate=key; repeats=1;}
+    if (repeats<3) return;
+    const before={player:state.game.player,turn:state.game.turn.length};
+    baseline=current; previous=current; stable=0; candidate=''; repeats=0;
+    liveCount++;
+    if (state.online) awaiting=before;
+    play(hit.n,hit.m);
+    say((state.online?'Envoi du score · ':'Score enregistré · ')+hitLabel(hit.n,hit.m)+' · '+(hit.n*hit.m)+' points');
+    if (!state.online && (liveCount>=3 || state.game.player!==livePlayer || state.game.winner!=null)) {
+      pauseLive('Volée terminée. Retire les fléchettes puis reprends le direct. Dernier coup · '+hitLabel(hit.n,hit.m));
+    }
+  }
+  function beginLive() {
+    if (!playable()) {say('Attends ton tour ou vérifie la connexion.'); return;}
+    const image=frame();
+    if (!image) {say('Caméra indisponible.'); return;}
+    stopLive(); baseline=image; turnEmpty=image; livePlayer=state.game.player; liveCount=state.game.turn.length;
+    phase='live'; video.hidden=false; canvas.hidden=true; capture.hidden=true;
+    liveButton.hidden=true; nextButton.hidden=true; reset.hidden=false; confirmButton.hidden=true;
+    instruction.textContent='Direct actif. Lance une fléchette à la fois et garde la caméra fixe.';
+    say('En attente d’un lancer…');
+    liveTimer=setInterval(tick,600);
+  }
+  liveButton.addEventListener('click',beginLive);
+  nextButton.addEventListener('click',beginLive);
   reset.addEventListener('click',()=>{if (!stream) start(device.value); else resetCapture();});
   device.addEventListener('change',()=>start(device.value));
   dialog.querySelector('[data-camera="close"]').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('close',()=>{generation++; stop(); dialog.remove();});
+  dialog.addEventListener('close',()=>{generation++; stopLive(); stop(); dialog.remove();});
   dialog.showModal(); resetCapture(); start();
+}
+
+function photoChange(before,after) {
+  if (!before || !after || before.width!==after.width || before.height!==after.height) return 1;
+  const a=before.data,b=after.data;
+  let changed=0,total=0;
+  for (let i=0;i<a.length;i+=16) {
+    const d=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);
+    if (d>100) changed++;
+    total++;
+  }
+  return changed/total;
 }
 
 function compareDartPhotos(before,after,anchors) {
