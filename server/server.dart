@@ -115,7 +115,7 @@ Future<void> main() async {
     if(!WebSocketTransformer.isUpgradeRequest(request)) {
       final assets = <String, String>{
         '/':'index.html', '/index.html':'index.html', '/app.js':'app.js', '/camera.js':'camera.js',
-        '/club.js':'club.js', '/teams.js':'teams.js',
+        '/club.js':'club.js', '/teams.js':'teams.js', '/score_ai.js':'score_ai.js',
         '/style.css':'style.css', '/manifest.json':'manifest.json',
         '/sw.js':'sw.js', '/icon-192.png':'icon-192.png', '/icon-512.png':'icon-512.png',
       };
