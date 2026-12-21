@@ -1,12 +1,19 @@
 function openCamera() {
   const dialog=document.createElement('dialog');
   dialog.className='camera-dialog';
-  dialog.innerHTML='<div class="row"><div><div class="eyebrow">ASSISTANCE PHOTO</div><h2>Score par caméra</h2></div>'+
+  dialog.innerHTML='<div class="row"><div><div class="eyebrow">ASSISTANCE IA LOCALE</div><h2>Score par caméra</h2></div>'+
     '<button class="secondary" data-camera="close" style="margin-left:auto">Fermer</button></div>'+
     '<p class="muted" id="camera-instruction"></p>'+
     '<video autoplay playsinline muted></video><canvas hidden></canvas>'+
     '<label id="camera-device-label" hidden>Caméra<select id="camera-device"></select></label>'+
     '<div class="notice" id="camera-message" role="status" hidden></div>'+
+    '<div id="camera-review" class="form" hidden><label>Numéro détecté ou corrigé<select id="ai-number">'+
+    Array.from({length:21},(_,n)=>'<option value="'+n+'">'+(n===0?'Raté':n)+'</option>').join('')+
+    '<option value="25">Bull</option></select></label><label>Zone<select id="ai-mult">'+
+    '<option value="1">Simple</option><option value="2">Double</option><option value="3">Triple</option></select></label></div>'+
+    '<label class="camera-option"><input type="checkbox" id="ai-auto"> Valider automatiquement en direct</label>'+
+    '<label class="camera-option"><input type="checkbox" id="ai-learn"> Apprendre de mes validations</label>'+
+    '<p class="muted" id="ai-count"></p>'+
     '<div class="row"><button class="primary" data-camera="capture" disabled>Prendre la référence</button>'+
     '<button class="primary" data-camera="live" hidden>Démarrer l’autoscoring</button>'+
     '<button class="primary" data-camera="next" hidden>Cible vidée · reprendre</button>'+
@@ -19,6 +26,31 @@ function openCamera() {
     capture=dialog.querySelector('[data-camera="capture"]'), confirmButton=dialog.querySelector('[data-camera="confirm"]'),
     liveButton=dialog.querySelector('[data-camera="live"]'), nextButton=dialog.querySelector('[data-camera="next"]'),
     reset=dialog.querySelector('[data-camera="reset"]'), device=dialog.querySelector('#camera-device');
+  const review=dialog.querySelector('#camera-review'), number=dialog.querySelector('#ai-number'),
+    mult=dialog.querySelector('#ai-mult'), auto=dialog.querySelector('#ai-auto'), learn=dialog.querySelector('#ai-learn'),
+    count=dialog.querySelector('#ai-count');
+  learn.checked=ScoreAI.enabled;
+  function showCount() {count.textContent=ScoreAI.count+' validation(s) mémorisée(s) sur cet appareil.';}
+  showCount();
+  learn.addEventListener('change',()=>ScoreAI.setEnabled(learn.checked));
+  function updateMult() {
+    const n=Number(number.value);
+    mult.options[1].disabled=n===0;
+    mult.options[2].disabled=n===0 || n===25;
+    if(mult.options[Number(mult.value)-1].disabled) mult.value='1';
+  }
+  number.addEventListener('change',updateMult);
+  let reviewKind='', observation=null, reviewFrame=null;
+  function showReview(hit,image,kind) {
+    observation=hit; reviewFrame=image; reviewKind=kind;
+    number.value=String(hit.n); mult.value=String(hit.m); updateMult();
+    review.hidden=false; confirmButton.hidden=false;
+    video.hidden=true; canvas.hidden=false; canvas.width=image.width; canvas.height=image.height;
+    ctx.putImageData(image,0,0);
+    say((hit.learned?'Proposition IA personnalisée · ':'Proposition géométrique · ')+
+      hitLabel(hit.n,hit.m)+' · '+(hit.n*hit.m)+' points. Corrige si nécessaire.');
+    instruction.textContent='Valide le coup pour enregistrer le score et entraîner l’aide locale.';
+  }
   let stream=null, phase='reference', reference=null, anchors=[], proposed=null, generation=0;
   let liveTimer=null, baseline=null, turnEmpty=null, previous=null, stable=0, candidate='', repeats=0,
     livePlayer=0, liveCount=0, awaiting=null;
@@ -35,6 +67,7 @@ function openCamera() {
   function resetCapture() {
     stopLive();
     phase='reference'; reference=null; anchors=[]; proposed=null;
+    review.hidden=true; observation=null; reviewFrame=null; reviewKind='';
     video.hidden=false; canvas.hidden=true; canvas.classList.remove('calibrating');
     capture.hidden=false; capture.textContent='Prendre la référence'; capture.disabled=!stream || !video.videoWidth;
     confirmButton.hidden=true; reset.hidden=true; liveButton.hidden=true; nextButton.hidden=true;
@@ -111,7 +144,7 @@ function openCamera() {
       instruction.textContent=labels[0]; say(''); return;
     }
     if (phase==='detect') {
-      proposed=compareDartPhotos(reference,image,anchors);
+      proposed=ScoreAI.predict(compareDartPhotos(reference,image,anchors));
       phase='review'; video.hidden=true; canvas.hidden=false; capture.hidden=true; reset.hidden=false;
       liveButton.hidden=true;
       ctx.putImageData(image,0,0);
@@ -119,15 +152,22 @@ function openCamera() {
         say('Détection incertaine. Recommence ou utilise la cible tactile.');
         confirmButton.hidden=true;
       } else {
-        say('Proposition '+hitLabel(proposed.n,proposed.m)+' · '+(proposed.n*proposed.m)+' points');
-        confirmButton.hidden=false;
+        showReview(proposed,image,'photo');
       }
-      instruction.textContent='Vérifie la proposition avant de la valider.';
+      if(!proposed) instruction.textContent='Recommence ou utilise la cible tactile.';
     }
   });
   confirmButton.addEventListener('click',()=>{
-    if (!proposed) return;
-    const hit=proposed; dialog.close(); play(hit.n,hit.m);
+    if (!observation) return;
+    const n=Number(number.value), m=Number(mult.value);
+    if(!ScoreAI.validLabel(n,m) || !playable()) {say('Le coup ne peut pas être enregistré maintenant.'); return;}
+    const hit={...observation,n,m};
+    ScoreAI.remember(observation,n,m); showCount();
+    review.hidden=true; confirmButton.hidden=true;
+    if(reviewKind==='live') {
+      const image=reviewFrame; observation=null; reviewFrame=null;
+      video.hidden=false; canvas.hidden=true; commitLive(hit,image);
+    } else {dialog.close(); play(n,m);}
   });
   function playable() {
     const game=state.game;
@@ -135,7 +175,7 @@ function openCamera() {
       (state.ready && state.socket && !state.pending && game.player===state.seat));
   }
   function pauseLive(text) {
-    stopLive(); phase='paused'; liveButton.hidden=true; nextButton.hidden=false;
+    stopLive(); phase='paused'; review.hidden=true; observation=null; liveButton.hidden=true; nextButton.hidden=false;
     capture.hidden=true; reset.hidden=false; confirmButton.hidden=true;
     instruction.textContent='Autoscoring en pause.';
     say(text);
@@ -166,27 +206,36 @@ function openCamera() {
     if (photoChange(turnEmpty,current)+.0004<photoChange(turnEmpty,baseline)) {
       pauseLive('Retrait possible d’une fléchette. Vérifie le score et reprends lorsque la cible est prête.'); return;
     }
-    const hit=compareDartPhotos(baseline,current,anchors);
+    const hit=ScoreAI.predict(compareDartPhotos(baseline,current,anchors));
     if (!hit) {candidate=''; repeats=0; return;}
     const key=hit.n+','+hit.m;
     if (candidate===key) repeats++; else {candidate=key; repeats=1;}
     if (repeats<3) return;
+    if(!auto.checked) {
+      clearInterval(liveTimer); liveTimer=null; phase='reviewLive';
+      showReview(hit,current,'live'); return;
+    }
+    commitLive(hit,current);
+  }
+  function commitLive(hit,current) {
+    if(!playable()) {pauseLive('Attends ton tour avant de reprendre.'); return;}
     const before={player:state.game.player,turn:state.game.turn.length};
     baseline=current; previous=current; stable=0; candidate=''; repeats=0;
+    phase='live';
     liveCount++;
     if (state.online) awaiting=before;
     play(hit.n,hit.m);
     say((state.online?'Envoi du score · ':'Score enregistré · ')+hitLabel(hit.n,hit.m)+' · '+(hit.n*hit.m)+' points');
     if (!state.online && (liveCount>=3 || state.game.player!==livePlayer || state.game.winner!=null)) {
       pauseLive('Volée terminée. Retire les fléchettes puis reprends le direct. Dernier coup · '+hitLabel(hit.n,hit.m));
-    }
+    } else if(liveTimer===null) liveTimer=setInterval(tick,600);
   }
   function beginLive() {
     if (!playable()) {say('Attends ton tour ou vérifie la connexion.'); return;}
     const image=frame();
     if (!image) {say('Caméra indisponible.'); return;}
     stopLive(); baseline=image; turnEmpty=image; livePlayer=state.game.player; liveCount=state.game.turn.length;
-    phase='live'; video.hidden=false; canvas.hidden=true; capture.hidden=true;
+    phase='live'; review.hidden=true; video.hidden=false; canvas.hidden=true; capture.hidden=true;
     liveButton.hidden=true; nextButton.hidden=true; reset.hidden=false; confirmButton.hidden=true;
     instruction.textContent='Direct actif. Lance une fléchette à la fois et garde la caméra fixe.';
     say('En attente d’un lancer…');
@@ -253,9 +302,9 @@ function compareDartPhotos(before,after,anchors) {
   if (largestSize<8 || !tip) return null;
   const r=Math.hypot(tip.x,tip.y);
   if (r>1) return null;
-  if (r<.0374) return {n:25,m:2};
-  if (r<.0935) return {n:25,m:1};
+  if (r<.0374) return {n:25,m:2,xy:[tip.x,tip.y]};
+  if (r<.0935) return {n:25,m:1,xy:[tip.x,tip.y]};
   const angle=(Math.atan2(tip.x,-tip.y)+Math.PI/20+2*Math.PI)%(2*Math.PI);
   const n=sectors[Math.floor(angle/(Math.PI/10))%20];
-  return {n,m:r>=.953?2:r>=.582 && r<=.629?3:1};
+  return {n,m:r>=.953?2:r>=.582 && r<=.629?3:1,xy:[tip.x,tip.y]};
 }
