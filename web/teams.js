@@ -26,6 +26,7 @@ const footballClubs=[
   ['napoli','SSC Naples','Italie','#3d9bd5','#ffffff'],
   ['benfica','Benfica','Portugal','#d52132','#ffffff'],
   ['porto','FC Porto','Portugal','#2156a0','#ffffff'],
+  ['m8','Gentle Mates','Esport','#ec69b2','#6945a5'],
   ...[
     ['angers','Angers SCO','#20242a','#ffffff'],
     ['auxerre','AJ Auxerre','#ffffff','#185ca4'],
@@ -89,7 +90,7 @@ function footballClub(id,custom=clubProfile.custom) {
 function footballBadge(id,custom) {
   const c=footballClub(id,custom);
   if(!c) return '';
-  const initials=c[1].split(/[ -]+/).filter(w=>w.length>2).slice(0,3).map(w=>w[0]).join('');
+  const initials=id==='m8'?'M8':c[1].split(/[ -]+/).filter(w=>w.length>2).slice(0,3).map(w=>w[0]).join('');
   return '<span class="football-badge" style="--club-a:'+c[3]+';--club-b:'+c[4]+'" aria-label="'+esc(c[1])+'">'+esc(initials)+'</span>';
 }
 function footballOptions(selected='',profile=false) {
@@ -109,7 +110,7 @@ function footballProfilePage() {
     (footballLabel(clubProfile.club)||'<span class="muted">Aucun club sélectionné</span>')+'</div>'+
     '<label>Ton pseudo<input name="name" maxlength="30" value="'+esc(clubProfile.name)+'" placeholder="Ton pseudo"></label>'+
     '<label>Rechercher un club<input type="search" id="football-search" placeholder="Exemple · Lille"></label>'+
-    '<label>Club de football<select name="club" id="football-select">'+footballOptions(clubProfile.club,true)+'</select></label>'+
+    '<label>Club ou équipe<select name="club" id="football-select">'+footballOptions(clubProfile.club,true)+'</select></label>'+
     '<div id="football-custom" class="form" '+(clubProfile.club==='custom'?'':'hidden')+'>'+
     '<label>Nom du club local<input name="customName" maxlength="50" value="'+esc(clubProfile.custom?.name||'')+'"></label>'+
     '<div class="row"><label>Couleur principale<input type="color" name="customA" value="'+esc(clubProfile.custom?.a||'#2156a0')+'"></label>'+
