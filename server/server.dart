@@ -59,6 +59,7 @@ class Peer {
           String id=code(6);
           while(rooms.containsKey(id)) { id=code(6); }
           final r=Room(id,OnlineMatch(mode as String,name,'En attente'));
+          r.match.clubs[0]=footballClubId(m['club']);
           rooms[id]=r; attach(r,0); return;
         }
         final r=rooms[(m['code'] as String? ?? '').trim().toUpperCase()];
@@ -69,7 +70,7 @@ class Peer {
           attach(r,i); return;
         }
         if(r.joined) { error('Partie complète'); return; }
-        r.joined=true; r.match.names[1]=name; attach(r,1); return;
+        r.joined=true; r.match.names[1]=name; r.match.clubs[1]=footballClubId(m['club']); attach(r,1); return;
       }
       final r=room;
       if(r==null) { error('Rejoignez une partie'); return; }
@@ -114,7 +115,7 @@ Future<void> main() async {
     if(!WebSocketTransformer.isUpgradeRequest(request)) {
       final assets = <String, String>{
         '/':'index.html', '/index.html':'index.html', '/app.js':'app.js', '/camera.js':'camera.js',
-        '/club.js':'club.js',
+        '/club.js':'club.js', '/teams.js':'teams.js',
         '/style.css':'style.css', '/manifest.json':'manifest.json',
         '/sw.js':'sw.js', '/icon-192.png':'icon-192.png', '/icon-512.png':'icon-512.png',
       };
