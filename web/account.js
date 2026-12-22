@@ -189,7 +189,7 @@
     if (event.target.closest('[data-account-history]')) loadCloudHistory();
     if (event.target.closest('[data-account-statistics]')) {
       dialog.close();
-      document.querySelector('[data-nav="stats"]')?.click();
+      if (typeof window.DartScoreNavigate === 'function') window.DartScoreNavigate('stats');
     }
   });
 
