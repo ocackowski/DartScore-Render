@@ -207,6 +207,35 @@ function clubForget(id) {
     localStorage.setItem('dartScoreHistory',JSON.stringify(historyList().filter(r=>r.id!==id)));
   } catch (_) {}
 }
+function clubLeaderboard() {
+  let rows=[];
+  try { rows=JSON.parse(localStorage.getItem('dartClubPerformance')||'[]'); } catch (_) {}
+  const players=new Map();
+  for(const row of rows) {
+    (row.names||[]).forEach((name,p)=>{
+      if(!name) return;
+      const item=players.get(name)||{name,games:0,wins:0,darts:0,points:0};
+      item.games++;
+      if(row.winner===p) item.wins++;
+      const hits=row.hits?.[p]||[];
+      for(const hit of hits) {
+        const n=Number(hit?.[0]||0), m=Number(hit?.[1]||1);
+        item.darts++; item.points+=n*m;
+      }
+      players.set(name,item);
+    });
+  }
+  const ranked=[...players.values()].map(p=>({...p,rate:p.games?100*p.wins/p.games:0,
+    average:p.darts?3*p.points/p.darts:0})).sort((a,b)=>
+      b.wins-a.wins || b.rate-a.rate || b.average-a.average || a.name.localeCompare(b.name,'fr'));
+  return title('DART SCORE CLUB','Classement général','Classement calculé avec les parties locales enregistrées sur cet appareil.')+
+    '<section class="panel">'+(ranked.length?'<div class="history-item"><b>Joueur</b><b>Victoires</b><b>Moy. / 3</b></div>'+
+      ranked.map((p,i)=>'<div class="history-item"><div><b>'+(i+1)+'. '+esc(p.name)+'</b><p class="muted">'+p.games+' partie(s) · '+p.rate.toFixed(0)+' % de victoires</p></div>'+
+        '<b>'+p.wins+'</b><b>'+p.average.toFixed(2)+'</b></div>').join(''):
+      '<p class="muted">Aucune partie enregistrée pour établir le classement.</p>')+'</section>'+
+    '<p class="muted">Les parties jouées sur d’autres appareils ne sont pas incluses dans ce classement.</p>'+
+    '<button class="secondary" data-nav="history">Retour à l’historique</button>';
+}
 let clubSelected='Tous';
 function clubStats() {
   let rows=[];
