@@ -173,3 +173,18 @@ legend { color: var(--teal); font-size: 12px; font-weight: 800; padding: 0 6px; 
 
 /* Cloud history action: make it easy to find in the account dialog. */
 .account-dialog [data-account-history] { flex: 1 1 100%; min-height: 50px; font-size: 15px; }
+
+/* Expanded cloud match details */
+.cloud-history-item { display: grid; grid-template-columns: minmax(110px,.7fr) minmax(0,1.3fr); align-items: start; gap: 14px; }
+.cloud-history-summary p { margin-top: 3px; }
+.cloud-match-details { min-width: 0; }
+.cloud-match-details summary { display: inline-block; cursor: pointer; color: var(--lime); font-weight: 800; padding: 8px 11px; border: 1px solid var(--line); border-radius: 10px; }
+.cloud-match-details[open] summary { margin-bottom: 10px; }
+.cloud-player { padding: 10px 0; border-top: 1px solid var(--line); }
+.cloud-player.is-winner > div:first-child { color: var(--lime); }
+.cloud-player-stats { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 7px; color: var(--muted); font-size: 12px; }
+.cloud-player-stats span { white-space: nowrap; }
+.cloud-player-stats b { color: var(--text); }
+@media(max-width:520px) {
+  .cloud-history-item { grid-template-columns: 1fr; gap: 8px; }
+}
