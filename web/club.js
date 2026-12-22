@@ -210,6 +210,7 @@ function clubForget(id) {
 let clubCloudLeaderboard=null;
 let clubCloudMatches=[];
 let clubLeaderboardMonth='';
+let clubProgressPlayer='';
 let clubCloudLeaderboardStatus='idle';
 async function clubLoadCloudLeaderboard() {
   if(clubCloudLeaderboardStatus==='loading') return;
@@ -253,6 +254,32 @@ async function clubLoadCloudLeaderboard() {
 }
 let clubCloudLeaderboardError='';
 let clubLeaderboardSort='wins';
+
+function clubProgressChart() {
+  const names=[...new Set(clubCloudMatches.flatMap(m=>(m.match_players||[]).map(p=>String(p.player_name||'').trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'fr'));
+  if(!clubProgressPlayer || !names.includes(clubProgressPlayer)) clubProgressPlayer=names[0]||'';
+  const byMonth=new Map();
+  for(const match of clubCloudMatches) {
+    const month=String(match.completed_at||'').slice(0,7);
+    if(!/^\d{4}-\d{2}$/.test(month)) continue;
+    for(const p of match.match_players||[]) {
+      if(String(p.player_name||'').trim()!==clubProgressPlayer) continue;
+      const darts=Number(p.darts_thrown||0), avg=Number(p.three_dart_average||0);
+      if(darts<=0 || !Number.isFinite(avg)) continue;
+      const v=byMonth.get(month)||{darts:0,points:0,games:0};
+      v.darts+=darts; v.points+=avg*darts/3; v.games++; byMonth.set(month,v);
+    }
+  }
+  const data=[...byMonth.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([month,v])=>({month,avg:3*v.points/v.darts}));
+  if(!data.length) return '<section class="panel"><h2>Progression de la moyenne</h2><p class="muted">Pas encore de résultats enregistrés pour ce joueur.</p></section>';
+  const w=600,h=210,l=42,r=18,t=22,b=42, values=data.map(x=>x.avg);
+  const low=Math.max(0,Math.floor(Math.min(...values)/5)*5), high=Math.max(low+5,Math.ceil(Math.max(...values)/5)*5);
+  const x=i=>data.length===1?(l+w-r)/2:l+i*(w-l-r)/Math.max(1,data.length-1);
+  const y=v=>t+(high-v)*(h-t-b)/(high-low);
+  const points=data.map((v,i)=>x(i).toFixed(1)+','+y(v.avg).toFixed(1)).join(' ');
+  const svg='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Progression de la moyenne sur trois fléchettes"><line x1="'+l+'" y1="'+(h-b)+'" x2="'+(w-r)+'" y2="'+(h-b)+'" stroke="currentColor" opacity=".25"/><polyline points="'+points+'" fill="none" stroke="#55dec6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+data.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v.avg)+'" r="5" fill="#55dec6"/><text x="'+x(i)+'" y="'+(y(v.avg)-10)+'" text-anchor="middle" fill="currentColor" font-size="12">'+v.avg.toFixed(1)+'</text><text x="'+x(i)+'" y="'+(h-12)+'" text-anchor="middle" fill="currentColor" font-size="12">'+v.month.slice(5,7)+'/'+v.month.slice(2,4)+'</text>').join('')+'</svg>';
+  return '<section class="panel"><h2>Progression de la moyenne</h2><label>Joueur<select id="club-progress-player">'+names.map(n=>'<option value="'+esc(n)+'" '+(n===clubProgressPlayer?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label><div style="width:100%;overflow:hidden">'+svg+'</div></section>';
+}
 function clubLeaderboard() {
   if(clubCloudLeaderboardStatus==='idle') {
     setTimeout(clubLoadCloudLeaderboard,0);
@@ -292,6 +319,7 @@ function clubLeaderboard() {
     '<section class="panel"><label>Mois<select id="club-leaderboard-month">'+
     months.map(m=>'<option value="'+m+'" '+(m===clubLeaderboardMonth?'selected':'')+'>'+new Date(m+'-01T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})+'</option>').join('')+
     '</select></label><p class="muted">'+esc(monthLabel)+'</p></section>'+
+    clubProgressChart()+
     '<div class="section-head"><button class="'+(clubLeaderboardSort==='wins'?'primary':'secondary')+'" data-action="leaderboard-wins">Plus de victoires</button> <button class="'+(clubLeaderboardSort==='average'?'primary':'secondary')+'" data-action="leaderboard-average">Meilleure moyenne</button></div>'+
     '<section class="panel">'+(ranked.length?'<div class="history-item"><b>Joueur</b><b>Victoires</b><b>Moy. / 3</b></div>'+
       ranked.map((p,i)=>'<div class="history-item"><div><b>'+(i+1)+'. '+esc(p.name)+'</b><p class="muted">'+p.games+' partie(s) · '+p.rate.toFixed(0)+' % de victoires</p></div>'+
@@ -355,4 +383,5 @@ function clubStats() {
 document.addEventListener('change',event=>{
   if(event.target.id==='club-player') {clubSelected=event.target.value; render();}
   if(event.target.id==='club-leaderboard-month') {clubLeaderboardMonth=event.target.value; render();}
+  if(event.target.id==='club-progress-player') {clubProgressPlayer=event.target.value; render();}
 });
