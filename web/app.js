@@ -5,6 +5,18 @@ const state = {
   page:'home', mode:'501', game:null, online:false, room:null, seat:null, token:null,
   socket:null, ready:false, busy:false, message:'', multiplier:1, undo:[], pending:false
 };
+const ONLINE_SESSION_KEY = 'dartScoreOnlineSession';
+try {
+  const saved = JSON.parse(sessionStorage.getItem(ONLINE_SESSION_KEY) || 'null');
+  if (saved && /^[A-Z0-9]{6}$/.test(saved.room) &&
+      typeof saved.token === 'string' && saved.token.length === 24) {
+    state.room = saved.room;
+    state.token = saved.token;
+    state.online = true;
+    state.page = 'online';
+    state.message = 'Session retrouvée. Reconnecte-toi pour reprendre la partie.';
+  }
+} catch (_) {}
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone = value => JSON.parse(JSON.stringify(value));
 function historyList() {
@@ -166,6 +178,7 @@ function connect(action,details={}) {
     let m; try {m=JSON.parse(event.data);} catch (_) {return;}
     if (m.type==='welcome') {
       clearTimeout(timer); state.busy=false; state.room=m.code; state.seat=m.seat; state.token=m.token; state.message='';
+      try { sessionStorage.setItem(ONLINE_SESSION_KEY,JSON.stringify({room:m.code,token:m.token})); } catch (_) {}
     } else if (m.type==='state') {
       state.game=m.match; state.ready=m.ready; state.online=true; state.pending=false;
       state.busy=false; state.message=m.match.notice||''; state.page=state.ready || state.page==='game' || state.game.winner!=null ? 'game' : 'online';
@@ -189,6 +202,7 @@ function resetOnline() {
   const socket=state.socket; state.socket=null;
   if (socket) socket.close();
   state.room=null; state.seat=null; state.token=null; state.ready=false; state.busy=false; state.pending=false;
+  try { sessionStorage.removeItem(ONLINE_SESSION_KEY); } catch (_) {}
   state.online=false; state.game=null; state.page='home'; state.undo=[];
 }
 function leave() {
