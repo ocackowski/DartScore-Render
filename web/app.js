@@ -271,6 +271,8 @@ document.addEventListener('click',async event=>{
     case 'bot': state.mode='501'; setupData.opponent='bot'; state.page='setup'; render(); break;
     case 'voice': clubToggleVoice(); render(); break;
     case 'leaderboard-refresh': clubCloudLeaderboardStatus='idle'; clubLoadCloudLeaderboard(); break;
+    case 'leaderboard-wins': clubLeaderboardSort='wins'; render(); break;
+    case 'leaderboard-average': clubLeaderboardSort='average'; render(); break;
     case 'leave': if (leave()) render(); break;
     case 'resume': connect('resume'); break;
     case 'copy':
