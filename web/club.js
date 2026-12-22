@@ -208,6 +208,8 @@ function clubForget(id) {
   } catch (_) {}
 }
 let clubCloudLeaderboard=null;
+let clubCloudMatches=[];
+let clubLeaderboardMonth='';
 let clubCloudLeaderboardStatus='idle';
 async function clubLoadCloudLeaderboard() {
   if(clubCloudLeaderboardStatus==='loading') return;
@@ -221,12 +223,13 @@ async function clubLoadCloudLeaderboard() {
     const {data:userData,error:userError}=await client.auth.getUser();
     if(userError || !userData?.user) {clubCloudLeaderboardStatus='login'; render(); return;}
     const {data,error}=await client.from('match_history')
-      .select('id, match_players(player_name, is_winner, three_dart_average, darts_thrown)')
+      .select('id, completed_at, match_players(player_name, is_winner, three_dart_average, darts_thrown)')
       .eq('created_by',userData.user.id).eq('status','completed')
       .order('completed_at',{ascending:false}).limit(500);
     if(error) throw error;
+    clubCloudMatches=data||[];
     const players=new Map();
-    for(const match of data||[]) {
+    for(const match of clubCloudMatches) {
       for(const player of match.match_players||[]) {
         const name=String(player.player_name||'').trim();
         if(!name) continue;
@@ -257,7 +260,7 @@ function clubLeaderboard() {
       '<section class="panel"><p class="muted">Chargement du classement…</p></section>';
   }
   if(clubCloudLeaderboardStatus==='loading')
-    return title('DART SCORE CLUB','Classement général','Classement de tes parties sauvegardées en ligne.')+
+    return title('DART SCORE CLUB','Classement général','Chargement des résultats sauvegardés en ligne…')+
       '<section class="panel"><p class="muted">Chargement du classement…</p></section>';
   if(clubCloudLeaderboardStatus==='login')
     return title('DART SCORE CLUB','Classement général','Connecte-toi pour afficher les résultats sauvegardés dans ton compte.')+
@@ -267,13 +270,33 @@ function clubLeaderboard() {
     return title('DART SCORE CLUB','Classement général','Impossible de récupérer les résultats en ligne.')+
       '<section class="panel"><p class="muted">'+esc(clubCloudLeaderboardError)+'</p>'+
       '<button class="secondary" data-action="leaderboard-refresh">Réessayer</button></section>';
-  const ranked=[...(clubCloudLeaderboard||[])].sort((a,b)=>clubLeaderboardSort==='average' ? b.average-a.average || b.wins-a.wins || a.name.localeCompare(b.name,'fr') : b.wins-a.wins || b.rate-a.rate || b.average-a.average || a.name.localeCompare(b.name,'fr'));
-  return title('DART SCORE CLUB','Classement général','Classe les joueurs par victoires ou par moyenne sur 3 fléchettes.')+
+  const months=[...new Set(clubCloudMatches.map(m=>String(m.completed_at||'').slice(0,7)).filter(x=>/^\\d{4}-\\d{2}$/.test(x)))].sort().reverse();
+  if(!clubLeaderboardMonth || !months.includes(clubLeaderboardMonth)) clubLeaderboardMonth=months[0]||'';
+  const filtered=clubCloudMatches.filter(m=>String(m.completed_at||'').slice(0,7)===clubLeaderboardMonth);
+  const monthly=new Map();
+  for(const match of filtered) for(const player of match.match_players||[]) {
+    const name=String(player.player_name||'').trim();
+    if(!name) continue;
+    const item=monthly.get(name)||{name,games:0,wins:0,darts:0,points:0};
+    item.games++; if(player.is_winner) item.wins++;
+    const darts=Number(player.darts_thrown||0), average=Number(player.three_dart_average||0);
+    if(darts>0 && Number.isFinite(average)) {item.darts+=darts; item.points+=average*darts/3;}
+    monthly.set(name,item);
+  }
+  const ranked=[...monthly.values()].map(p=>({...p,rate:p.games?100*p.wins/p.games:0,
+    average:p.darts?3*p.points/p.darts:0})).sort((a,b)=>clubLeaderboardSort==='average' ?
+    b.average-a.average || b.wins-a.wins || a.name.localeCompare(b.name,'fr') :
+    b.wins-a.wins || b.rate-a.rate || b.average-a.average || a.name.localeCompare(b.name,'fr'));
+  const monthLabel=clubLeaderboardMonth ? new Date(clubLeaderboardMonth+'-01T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}) : 'Aucun mois disponible';
+  return title('DART SCORE CLUB','Classement mensuel','Résultats calculés à partir des parties sauvegardées en ligne.')+
+    '<section class="panel"><label>Mois<select id="club-leaderboard-month">'+
+    months.map(m=>'<option value="'+m+'" '+(m===clubLeaderboardMonth?'selected':'')+'>'+new Date(m+'-01T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})+'</option>').join('')+
+    '</select></label><p class="muted">'+esc(monthLabel)+'</p></section>'+
     '<div class="section-head"><button class="'+(clubLeaderboardSort==='wins'?'primary':'secondary')+'" data-action="leaderboard-wins">Plus de victoires</button> <button class="'+(clubLeaderboardSort==='average'?'primary':'secondary')+'" data-action="leaderboard-average">Meilleure moyenne</button></div>'+
     '<section class="panel">'+(ranked.length?'<div class="history-item"><b>Joueur</b><b>Victoires</b><b>Moy. / 3</b></div>'+
       ranked.map((p,i)=>'<div class="history-item"><div><b>'+(i+1)+'. '+esc(p.name)+'</b><p class="muted">'+p.games+' partie(s) · '+p.rate.toFixed(0)+' % de victoires</p></div>'+
         '<b>'+p.wins+'</b><b>'+p.average.toFixed(2)+'</b></div>').join(''):
-      '<p class="muted">Aucune partie sauvegardée pour établir le classement.</p>')+'</section>'+
+      '<p class="muted">Aucune partie sauvegardée pour ce mois.</p>')+'</section>'+
     '<button class="secondary" data-action="leaderboard-refresh">Actualiser le classement</button> '+
     '<button class="secondary" data-nav="history">Retour à l’historique</button>';
 }
@@ -331,4 +354,5 @@ function clubStats() {
 }
 document.addEventListener('change',event=>{
   if(event.target.id==='club-player') {clubSelected=event.target.value; render();}
+  if(event.target.id==='club-leaderboard-month') {clubLeaderboardMonth=event.target.value; render();}
 });
