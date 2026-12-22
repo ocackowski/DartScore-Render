@@ -314,12 +314,23 @@ function clubLeaderboard() {
     average:p.darts?3*p.points/p.darts:0})).sort((a,b)=>clubLeaderboardSort==='average' ?
     b.average-a.average || b.wins-a.wins || a.name.localeCompare(b.name,'fr') :
     b.wins-a.wins || b.rate-a.rate || b.average-a.average || a.name.localeCompare(b.name,'fr'));
+  const bestWins=[...(clubCloudLeaderboard||[])].sort((a,b)=>b.wins-a.wins || b.rate-a.rate || a.name.localeCompare(b.name,'fr'))[0];
+  const bestAverage=[...(clubCloudLeaderboard||[])].filter(p=>p.darts>0).sort((a,b)=>b.average-a.average || b.wins-a.wins || a.name.localeCompare(b.name,'fr'))[0];
+  const monthlyChampion=[...monthly.values()].map(p=>({...p,average:p.darts?3*p.points/p.darts:0})).sort((a,b)=>b.wins-a.wins || b.average-a.average || a.name.localeCompare(b.name,'fr'))[0];
+  const trophy=(emoji,label,player,detail)=>'<div class="stat"><strong>'+emoji+'</strong><span><b>'+label+'</b><br>'+(player?esc(player.name)+'<br>'+detail:'Pas encore attribué')+'</span></div>';
+  const palmares='<section class="panel"><h2>🏆 Palmarès des joueurs</h2><div class="stat-grid">'+
+    trophy('🏆','Plus de victoires',bestWins,bestWins?bestWins.wins+' victoire(s)':'')+
+    trophy('🎯','Meilleure moyenne',bestAverage,bestAverage?bestAverage.average.toFixed(2)+' / 3 fléchettes':'')+
+    trophy('🔥','Meilleure série',null,'')+
+    trophy('⭐','Joueur du mois',monthlyChampion,monthlyChampion?monthlyChampion.wins+' victoire(s) · '+monthlyChampion.average.toFixed(2)+' de moyenne':'')+
+    '</div><p class="muted" style="font-size:12px;margin-top:10px">La meilleure série sera disponible lorsque les scores de chaque volée seront enregistrés dans l’historique en ligne.</p></section>';
   const monthLabel=clubLeaderboardMonth ? new Date(clubLeaderboardMonth+'-01T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}) : 'Aucun mois disponible';
   return title('DART SCORE CLUB','Classement mensuel','Résultats calculés à partir des parties sauvegardées en ligne.')+
     '<section class="panel"><label>Mois<select id="club-leaderboard-month">'+
     months.map(m=>'<option value="'+m+'" '+(m===clubLeaderboardMonth?'selected':'')+'>'+new Date(m+'-01T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})+'</option>').join('')+
     '</select></label><p class="muted">'+esc(monthLabel)+'</p></section>'+
     clubProgressChart()+
+    palmares+
     '<div class="section-head"><button class="'+(clubLeaderboardSort==='wins'?'primary':'secondary')+'" data-action="leaderboard-wins">Plus de victoires</button> <button class="'+(clubLeaderboardSort==='average'?'primary':'secondary')+'" data-action="leaderboard-average">Meilleure moyenne</button></div>'+
     '<section class="panel">'+(ranked.length?'<div class="history-item"><b>Joueur</b><b>Victoires</b><b>Moy. / 3</b></div>'+
       ranked.map((p,i)=>'<div class="history-item"><div><b>'+(i+1)+'. '+esc(p.name)+'</b><p class="muted">'+p.games+' partie(s) · '+p.rate.toFixed(0)+' % de victoires</p></div>'+
