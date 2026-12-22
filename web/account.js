@@ -164,10 +164,70 @@
     render();
   });
 
+  async function saveCompletedMatch(game) {
+    if (!currentUser) return { saved: false, reason: 'not_signed_in' };
+    if (!game || game.winner == null || !Array.isArray(game.members) ||
+        !Array.isArray(game.hits) || !Array.isArray(game.totals)) {
+      return { saved: false, reason: 'invalid_match' };
+    }
+    if (!game.cloudIdempotencyKey) {
+      if (!window.crypto?.randomUUID) {
+        return { saved: false, error: 'Ce navigateur ne permet pas de générer une clé de sauvegarde sécurisée.' };
+      }
+      game.cloudIdempotencyKey = window.crypto.randomUUID();
+    }
+    const players = [];
+    let seat = 0;
+    for (let side = 0; side < game.members.length; side++) {
+      const members = game.members[side] || [];
+      for (let member = 0; member < members.length; member++) {
+        const throws = game.hits?.[side]?.[member] || [];
+        const totals = game.totals?.[side]?.[member] || { points: 0, darts: 0 };
+        const points = throws.reduce((sum, hit) =>
+          sum + (Number(hit?.[0] || 0) * Number(hit?.[1] || 0)), 0) + Number(totals.points || 0);
+        const darts = throws.length + Number(totals.darts || 0);
+        players.push({
+          seat: seat++,
+          player_name: String(members[member] || ('Joueur ' + seat)).slice(0, 30),
+          team_name: game.teams ? String(game.names?.[side] || '').slice(0, 80) : null,
+          final_score: Number(game.scores?.[side] || 0),
+          darts_thrown: darts,
+          three_dart_average: darts ? Number((points * 3 / darts).toFixed(2)) : null,
+          legs_won: Number(game.legs?.[side] || 0),
+          sets_won: Number(game.sets?.[side] || 0),
+          is_winner: side === game.winner
+        });
+      }
+    }
+    const payload = {
+      idempotency_key: game.cloudIdempotencyKey,
+      game_mode: game.mode,
+      double_out: game.doubleOut !== false,
+      legs_to_win: Number(game.legsToWin || 1),
+      sets_to_win: Number(game.setsToWin || 1),
+      players,
+      extra: {
+        teams: Boolean(game.teams),
+        bot_level: Number(game.bot || 0),
+        side_names: game.names || [],
+        members: game.members || [],
+        scores: game.scores || [],
+        legs: game.legs || [],
+        sets: game.sets || [],
+        clubs: game.clubs || [],
+        local_record_id: String(game.recordId || '')
+      }
+    };
+    const { data, error } = await client.rpc('save_completed_match', { match_data: payload });
+    if (error) return { saved: false, error: error.message || 'Erreur Supabase' };
+    return { saved: true, matchId: data };
+  }
+
   render();
   refreshUser();
   window.DartScoreAuth = Object.freeze({
     getUser: () => currentUser,
-    getClient: () => client
+    getClient: () => client,
+    saveCompletedMatch
   });
 })();
