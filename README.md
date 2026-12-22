@@ -12,7 +12,7 @@ Après la calibration, le bouton Démarrer l’autoscoring lance la détection e
 
 Ouvrir l’adresse HTTPS du service dans Safari ou Chrome. Sur iPhone, utiliser Partager puis Sur l’écran d’accueil. Sur Android, utiliser le menu du navigateur puis Ajouter à l’écran d’accueil.
 
-Les joueurs ouvrent la même adresse et utilisent le code du salon. L’application Flutter peut rejoindre le même serveur avec son adresse WebSocket. Une connexion Internet est nécessaire pour jouer en ligne. Après une première visite, les fichiers de l’interface sont mis en cache pour les parties locales.
+Les joueurs ouvrent la même adresse et utilisent le code du salon. L’application Flutter peut rejoindre le même serveur avec son adresse WebSocket. Une connexion Internet est nécessaire pour jouer en ligne. Après une première visite, les fichiers de l’interface sont mis en cache pour les parties locales. Dans le navigateur, le code du salon et le jeton de reprise sont conservés dans la session de l’onglet afin de permettre une reconnexion après un rechargement, tant que le serveur conserve le salon. Ils sont effacés lorsque le joueur quitte volontairement le salon.
 
 ## Hébergement
 
