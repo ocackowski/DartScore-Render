@@ -188,3 +188,11 @@ legend { color: var(--teal); font-size: 12px; font-weight: 800; padding: 0 6px; 
 @media(max-width:520px) {
   .cloud-history-item { grid-template-columns: 1fr; gap: 8px; }
 }
+
+
+.cloud-dart-details { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line, rgba(150,170,190,.2)); }
+.cloud-dart-details summary { cursor: pointer; color: var(--accent, #55bca9); font-weight: 700; }
+.cloud-dart-list { list-style: decimal; margin: 10px 0 0; padding-left: 28px; display: grid; gap: 5px; }
+.cloud-dart-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 7px 9px; border-radius: 8px; background: rgba(120,140,160,.08); }
+.cloud-dart-list li span, .cloud-dart-list li small { color: var(--muted, #9aa8b7); }
+.cloud-dart-list li b { color: var(--text, inherit); }
