@@ -95,7 +95,7 @@
         target.innerHTML = '<p class="muted">Aucune partie sauvegardée dans ton compte pour le moment.</p>';
         return;
       }
-      target.innerHTML = '<h3>Dernières parties</h3>' + data.map((match, index) => {
+      target.innerHTML = '<p class="space-bottom"><button type="button" class="primary" data-account-statistics>Statistiques détaillées</button></p><h3>Dernières parties</h3>' + data.map((match, index) => {
         const players = Array.isArray(match.match_players) ? match.match_players : [];
         const winner = players.find(player => player.is_winner);
         const date = match.completed_at || match.created_at;
@@ -187,6 +187,10 @@
     if (event.target === dialog || event.target.closest('[data-account-close]')) dialog.close();
     if (event.target.closest('[data-account-signout]')) signOut();
     if (event.target.closest('[data-account-history]')) loadCloudHistory();
+    if (event.target.closest('[data-account-statistics]')) {
+      dialog.close();
+      document.querySelector('[data-nav="stats"]')?.click();
+    }
   });
 
   dialog.addEventListener('submit', async event => {
