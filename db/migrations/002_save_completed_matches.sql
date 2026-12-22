@@ -16,7 +16,12 @@ DROP POLICY IF EXISTS "match_players_insert_own_match" ON public.match_players;
 CREATE POLICY "match_players_insert_own_match" ON public.match_players
   FOR INSERT TO authenticated
   WITH CHECK (
-    user_id IS NULL OR user_id = (SELECT auth.uid())
+    (user_id IS NULL OR user_id = (SELECT auth.uid()))
+    AND EXISTS (
+      SELECT 1 FROM public.match_history mh
+      WHERE mh.id = match_players.match_id
+        AND mh.created_by = (SELECT auth.uid())
+    )
   );
 
 GRANT INSERT ON public.match_history, public.match_players TO authenticated;
