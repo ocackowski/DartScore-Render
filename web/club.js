@@ -249,6 +249,7 @@ async function clubLoadCloudLeaderboard() {
   render();
 }
 let clubCloudLeaderboardError='';
+let clubLeaderboardSort='wins';
 function clubLeaderboard() {
   if(clubCloudLeaderboardStatus==='idle') {
     setTimeout(clubLoadCloudLeaderboard,0);
@@ -266,8 +267,9 @@ function clubLeaderboard() {
     return title('DART SCORE CLUB','Classement général','Impossible de récupérer les résultats en ligne.')+
       '<section class="panel"><p class="muted">'+esc(clubCloudLeaderboardError)+'</p>'+
       '<button class="secondary" data-action="leaderboard-refresh">Réessayer</button></section>';
-  const ranked=clubCloudLeaderboard||[];
-  return title('DART SCORE CLUB','Classement général','Classement calculé avec tes parties sauvegardées en ligne.')+
+  const ranked=[...(clubCloudLeaderboard||[])].sort((a,b)=>clubLeaderboardSort==='average' ? b.average-a.average || b.wins-a.wins || a.name.localeCompare(b.name,'fr') : b.wins-a.wins || b.rate-a.rate || b.average-a.average || a.name.localeCompare(b.name,'fr'));
+  return title('DART SCORE CLUB','Classement général','Classe les joueurs par victoires ou par moyenne sur 3 fléchettes.')+
+    '<div class="section-head"><button class="'+(clubLeaderboardSort==='wins'?'primary':'secondary')+'" data-action="leaderboard-wins">Plus de victoires</button> <button class="'+(clubLeaderboardSort==='average'?'primary':'secondary')+'" data-action="leaderboard-average">Meilleure moyenne</button></div>'+
     '<section class="panel">'+(ranked.length?'<div class="history-item"><b>Joueur</b><b>Victoires</b><b>Moy. / 3</b></div>'+
       ranked.map((p,i)=>'<div class="history-item"><div><b>'+(i+1)+'. '+esc(p.name)+'</b><p class="muted">'+p.games+' partie(s) · '+p.rate.toFixed(0)+' % de victoires</p></div>'+
         '<b>'+p.wins+'</b><b>'+p.average.toFixed(2)+'</b></div>').join(''):
