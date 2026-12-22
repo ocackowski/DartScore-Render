@@ -232,7 +232,23 @@ function totalEntry(g,canPlay) {
 function afterLocalTurn(g,before) {
   if(g.winner!=null) {
     if(!g.recordId) g.recordId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-    saveMatchStats(g); saveHistory(g); clubSpeak(g.names[g.winner]+' gagne la partie');
+    saveMatchStats(g); saveHistory(g);
+    if (window.DartScoreAuth?.saveCompletedMatch) {
+      window.DartScoreAuth.saveCompletedMatch(g).then(result => {
+        if (result?.error) {
+          state.message = 'Partie terminée, sauvegarde en ligne impossible : ' + result.error;
+          render();
+        } else if (result?.saved) {
+          state.message = 'Partie sauvegardée dans ton compte.';
+          render();
+        }
+      }).catch(error => {
+        console.error('DartScore cloud save failed:', error);
+        state.message = 'Partie terminée, mais la sauvegarde en ligne a échoué.';
+        render();
+      });
+    }
+    clubSpeak(g.names[g.winner]+' gagne la partie');
   } else if(!g.turn.length) {
     const next=g.teams?matchThrower(g)+', '+g.names[g.player]:g.names[g.player];
     let score='';
