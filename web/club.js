@@ -213,7 +213,7 @@ function clubStats() {
   try {rows=JSON.parse(localStorage.getItem('dartClubPerformance')||'[]');} catch (_) {}
   const names=[...new Set(rows.flatMap(r=>r.names))];
   if(clubSelected!=='Tous' && !names.includes(clubSelected)) clubSelected='Tous';
-  let darts=0,points=0,wins=0,games=0;
+  let darts=0,points=0,wins=0,games=0,successfulDarts=0,individualDarts=0,bestSeries=0;
   const sectors=Array(26).fill(0);
   for(const row of rows) {
     let included=false;
@@ -221,22 +221,39 @@ function clubStats() {
       if(clubSelected!=='Tous' && name!==clubSelected) return;
       included=true;
       if(clubSelected!=='Tous' && (row.winners?row.winners.includes(p):row.winner===p)) wins++;
-      darts+=row.totals?.[p]?.darts||0; points+=row.totals?.[p]?.points||0;
-      for(const [n,m] of row.hits[p]||[]) {
-        darts++; points+=n*m;
-        if(n>=0 && n<=25) sectors[n]++;
+      const manual=row.totals?.[p];
+      const manualEntries=Array.isArray(manual)?manual:[manual];
+      for(const entry of manualEntries) {
+        darts+=Number(entry?.darts||0); points+=Number(entry?.points||0);
       }
+      const raw=row.hits?.[p]||[];
+      const playerDarts=Array.isArray(raw[0]) && typeof raw[0][0]==='number' ? raw :
+        (Array.isArray(raw)?raw.flat(1):[]);
+      let volley=0;
+      playerDarts.forEach(([n,m],i)=>{
+        n=Number(n||0); m=Number(m||1);
+        darts++; individualDarts++;
+        points+=n*m;
+        if(n>0) successfulDarts++;
+        if(n>=0 && n<=25) sectors[n]++;
+        volley+=n*m;
+        if((i+1)%3===0) {bestSeries=Math.max(bestSeries,volley); volley=0;}
+      });
+      if(volley) bestSeries=Math.max(bestSeries,volley);
     });
     if(included) games++;
     if(clubSelected==='Tous' && row.winner>=0) wins++;
   }
   const max=Math.max(1,...sectors);
+  const accuracy=individualDarts?(successfulDarts*100/individualDarts).toFixed(1)+' %':'—';
   return title('STATISTIQUES','Tableau de bord','Parties locales enregistrées depuis cette version.')+
     '<section class="panel"><label>Joueur<select id="club-player">'+['Tous',...names].map(n=>
       '<option '+(n===clubSelected?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'+
     '<div class="stat-grid">'+[['Parties',games],['Victoires',wins],['Fléchettes',darts],
-      ['Moyenne sur 3',darts?(points*3/darts).toFixed(2):'—']].map(([label,v])=>
-      '<div class="stat"><strong>'+v+'</strong><span>'+label+'</span></div>').join('')+'</div></section>'+
+      ['Moyenne sur 3',darts?(points*3/darts).toFixed(2):'—'],['Meilleure série',bestSeries],
+      ['Précision (saisies individuelles)',accuracy]].map(([label,v])=>
+      '<div class="stat"><strong>'+v+'</strong><span>'+label+'</span></div>').join('')+'</div>'+
+    '<p class="muted" style="font-size:12px;margin-top:10px">La précision ne compte que les fléchettes saisies individuellement. Les volées saisies en total ne permettent pas de connaître les ratés.</p></section>'+
     '<div class="section-head"><h2>Impacts par secteur</h2></div><section class="panel"><div class="heat-grid">'+
     [...Array.from({length:20},(_,i)=>i+1),25].map(n=>'<div style="background:rgba(85,222,198,'+
       (.06+.65*sectors[n]/max)+')"><b>'+(n===25?'Bull':n)+'</b><span>'+sectors[n]+'</span></div>').join('')+
