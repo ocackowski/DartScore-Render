@@ -70,6 +70,8 @@ function home() {
     '<section class="panel feature"><div><div class="eyebrow">PROFIL JOUEUR</div><h3>'+esc(clubProfile.name||'Mon profil')+'</h3>'+
     footballLabel(clubProfile.club)+'</div>'+
     '<button class="secondary" data-nav="profile">Mon club</button></section>'+
+    '<section class="panel feature"><div><div class="eyebrow">ESPACE CLUB</div><h3>Vue d’ensemble</h3><p class="muted">Résultats et activité des joueurs.</p></div>'+
+    '<button class="primary" data-nav="clubspace">Ouvrir</button></section>'+
     '<div class="section-head"><div><div class="eyebrow">JEU LOCAL</div><h2>Choisir un mode</h2></div></div>'+
     '<section class="cards">'+['501','301','Cricket'].map((m,i)=>
       '<button class="mode" data-action="setup" data-mode="'+m+'"><span class="badge">'+['01','02','C'][i]+'</span><h3>'+m+'</h3><p>'+
@@ -136,7 +138,7 @@ function gamePage() {
 }
 function render() {
   app.innerHTML=state.page==='home'?home():state.page==='setup'?setup():state.page==='history'?historyPage():
-    state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='stats'?clubStats():state.page==='leaderboard'?clubLeaderboard():
+    state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='stats'?clubStats():state.page==='leaderboard'?clubLeaderboard():state.page==='clubspace'?clubClubSpace():
     state.page==='profile'?footballProfilePage():gamePage();
   document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',
     b.dataset.nav===(state.page==='game'?(state.online?'online':'home'):state.page)));
@@ -271,6 +273,7 @@ document.addEventListener('click',async event=>{
     case 'bot': state.mode='501'; setupData.opponent='bot'; state.page='setup'; render(); break;
     case 'voice': clubToggleVoice(); render(); break;
     case 'leaderboard-refresh': clubCloudLeaderboardStatus='idle'; clubLoadCloudLeaderboard(); break;
+    case 'clubspace-refresh': clubCloudLeaderboardStatus='idle'; clubLoadCloudLeaderboard(); break;
     case 'leaderboard-wins': clubLeaderboardSort='wins'; render(); break;
     case 'leaderboard-average': clubLeaderboardSort='average'; render(); break;
     case 'leave': if (leave()) render(); break;
