@@ -226,6 +226,7 @@ function navigate(page) {
   if ((state.page==='game' || state.room) && !leave()) return;
   state.page=page; state.message=''; render();
 }
+window.DartScoreNavigate = navigate;
 document.addEventListener('submit',event=>{
   event.preventDefault();
   if (event.target.id==='local-form') startLocal(event.target);
