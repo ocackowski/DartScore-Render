@@ -45,6 +45,20 @@ test('cricket : fermer tout avec le meilleur score gagne',()=>{
   const g=createMatch({mode:'Cricket',sides:['a','b'].map(n=>({name:n,members:[n]}))});
   g.marks[0]=[3,3,3,3,3,3,2]; hit(g,25,1); assert.equal(g.winner,0);
 });
+test('cricket : le joueur qui ferme derrière perd contre un adversaire déjà fermé',()=>{
+  const g=createMatch({mode:'Cricket',sides:['a','b'].map(n=>({name:n,members:[n]}))});
+  g.marks[1]=[3,3,3,3,3,3,3]; g.scores[1]=40;
+  g.marks[0]=[3,3,3,3,3,3,2]; g.scores[0]=20;
+  hit(g,25,1);
+  assert.equal(g.winner,1);
+});
+test('cricket : le joueur qui ferme avec le meilleur score gagne même si l’adversaire est fermé',()=>{
+  const g=createMatch({mode:'Cricket',sides:['a','b'].map(n=>({name:n,members:[n]}))});
+  g.marks[1]=[3,3,3,3,3,3,3]; g.scores[1]=20;
+  g.marks[0]=[3,3,3,3,3,3,2]; g.scores[0]=40;
+  hit(g,25,1);
+  assert.equal(g.winner,0);
+});
 test('statistiques : chaque équipier gagnant compte une victoire',()=>{
   const g=createMatch({mode:'301',teams:true,sides:[{name:'A',members:['a1','a2']},{name:'B',members:['b1','b2']}]});
   g.scores[0]=40; hit(g,20,2);
