@@ -197,6 +197,17 @@ CREATE POLICY "match_legs_read_participant" ON public.match_legs
   FOR SELECT TO authenticated
   USING (public.can_access_match(match_id));
 
+-- Explicit table grants complement RLS; there are deliberately no client write grants
+-- for match data or club administration.
+GRANT SELECT, UPDATE ON public.player_profiles TO authenticated;
+GRANT SELECT ON public.clubs, public.club_members,
+  public.match_history, public.match_players, public.match_legs TO authenticated;
+REVOKE ALL ON public.player_profiles, public.clubs, public.club_members,
+  public.match_history, public.match_players, public.match_legs FROM anon;
+
+REVOKE ALL ON FUNCTION public.can_access_match(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.can_access_match(UUID) TO authenticated;
+
 -- No client INSERT/UPDATE/DELETE policies are intentionally defined for matches or clubs.
 -- Writes will go through the trusted Dart backend using a server-only service role key.
 -- Never put the Supabase service role key in the Web or Android application.
