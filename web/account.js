@@ -85,7 +85,7 @@
     try {
       const { data, error } = await client
         .from('match_history')
-        .select('id, game_mode, completed_at, created_at, match_players(player_name, team_name, final_score, is_winner, three_dart_average, darts_thrown, legs_won, sets_won)')
+        .select('id, game_mode, completed_at, created_at, extra, match_players(player_name, team_name, final_score, is_winner, three_dart_average, darts_thrown, legs_won, sets_won)')
         .eq('created_by', currentUser.id)
         .eq('status', 'completed')
         .order('completed_at', { ascending: false })
@@ -103,11 +103,32 @@
           day: '2-digit', month: '2-digit', year: 'numeric',
           hour: '2-digit', minute: '2-digit'
         }) : 'Date inconnue';
-        const rows = players.map(player => {
+        const detailBySeat = Array.isArray(match.extra?.player_throws) ? match.extra.player_throws : [];
+        const rows = players.map((player, seat) => {
           const average = player.three_dart_average == null ? '—' :
             Number(player.three_dart_average).toFixed(2);
           const team = player.team_name
             ? '<span class="muted"> · ' + escapeHtml(player.team_name) + '</span>' : '';
+          const detail = detailBySeat[seat] || {};
+          const darts = Array.isArray(detail.darts) ? detail.darts : [];
+          const dartLabel = hit => {
+            const n = Number(hit?.[0] || 0), m = Number(hit?.[1] || 1);
+            if (!n) return 'Raté';
+            if (n === 25) return m === 2 ? 'Double bull' : 'Bull';
+            return (m === 3 ? 'T' : m === 2 ? 'D' : 'S') + n;
+          };
+          const dartList = darts.length
+            ? '<ol class="cloud-dart-list">' + darts.map((hit, i) =>
+                '<li><span>Fléchette ' + (i + 1) + '</span><b>' + escapeHtml(dartLabel(hit)) +
+                '</b><small>' + (Number(hit?.[0] || 0) * Number(hit?.[1] || 1)) + ' pts</small></li>'
+              ).join('') + '</ol>'
+            : '';
+          const manual = Number(detail.manual_darts || 0)
+            ? '<p class="muted">Saisie par volée : ' + Number(detail.manual_points || 0) +
+              ' points en ' + Number(detail.manual_darts || 0) + ' fléchettes (détail individuel non disponible).</p>'
+            : '';
+          const sequence = dartList || manual ||
+            '<p class="muted">Le détail des fléchettes n’était pas enregistré pour cette ancienne partie.</p>';
           return '<div class="cloud-player' + (player.is_winner ? ' is-winner' : '') + '">' +
             '<div><b>' + escapeHtml(player.player_name || 'Joueur') + '</b>' +
             (player.is_winner ? ' 🏆' : '') + team + '</div>' +
@@ -117,7 +138,8 @@
             '<span>Fléchettes <b>' + escapeHtml(player.darts_thrown ?? '—') + '</b></span>' +
             '<span>Legs <b>' + escapeHtml(player.legs_won ?? 0) + '</b></span>' +
             '<span>Sets <b>' + escapeHtml(player.sets_won ?? 0) + '</b></span>' +
-            '</div></div>';
+            '</div><details class="cloud-dart-details"><summary>Déroulement des fléchettes</summary>' +
+            sequence + '</details></div>';
         }).join('');
         return '<article class="history-item cloud-history-item">' +
           '<div class="cloud-history-summary"><b>' + escapeHtml(match.game_mode) + '</b>' +
@@ -275,6 +297,13 @@
         legs: game.legs || [],
         sets: game.sets || [],
         clubs: game.clubs || [],
+        player_throws: game.members.flatMap((members, side) =>
+          members.map((_, member) => ({
+            darts: game.hits?.[side]?.[member] || [],
+            manual_points: Number(game.totals?.[side]?.[member]?.points || 0),
+            manual_darts: Number(game.totals?.[side]?.[member]?.darts || 0)
+          }))
+        ),
         local_record_id: String(game.recordId || '')
       }
     };
