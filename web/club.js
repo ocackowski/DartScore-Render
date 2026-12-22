@@ -280,6 +280,38 @@ function clubProgressChart() {
   const svg='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Progression de la moyenne sur trois fléchettes"><line x1="'+l+'" y1="'+(h-b)+'" x2="'+(w-r)+'" y2="'+(h-b)+'" stroke="currentColor" opacity=".25"/><polyline points="'+points+'" fill="none" stroke="#55dec6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+data.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v.avg)+'" r="5" fill="#55dec6"/><text x="'+x(i)+'" y="'+(y(v.avg)-10)+'" text-anchor="middle" fill="currentColor" font-size="12">'+v.avg.toFixed(1)+'</text><text x="'+x(i)+'" y="'+(h-12)+'" text-anchor="middle" fill="currentColor" font-size="12">'+v.month.slice(5,7)+'/'+v.month.slice(2,4)+'</text>').join('')+'</svg>';
   return '<section class="panel"><h2>Progression de la moyenne</h2><label>Joueur<select id="club-progress-player">'+names.map(n=>'<option value="'+esc(n)+'" '+(n===clubProgressPlayer?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label><div style="width:100%;overflow:hidden">'+svg+'</div></section>';
 }
+function clubClubSpace() {
+  if(clubCloudLeaderboardStatus==='idle') {
+    setTimeout(clubLoadCloudLeaderboard,0);
+    return title('ESPACE CLUB','Vue d’ensemble','Activité issue des parties sauvegardées dans ton compte.')+
+      '<section class="panel"><p class="muted">Chargement des données…</p></section>';
+  }
+  if(clubCloudLeaderboardStatus==='loading')
+    return title('ESPACE CLUB','Vue d’ensemble','Chargement des résultats…')+
+      '<section class="panel"><p class="muted">Chargement des données…</p></section>';
+  if(clubCloudLeaderboardStatus==='login')
+    return title('ESPACE CLUB','Vue d’ensemble','Connecte-toi pour consulter les résultats de ton compte.')+
+      '<section class="panel"><p class="muted">Ouvre « Connexion » en haut de l’écran, puis reviens ici.</p></section>';
+  if(clubCloudLeaderboardStatus==='error')
+    return title('ESPACE CLUB','Vue d’ensemble','Les données ne sont pas disponibles pour le moment.')+
+      '<section class="panel"><p class="muted">'+esc(clubCloudLeaderboardError)+'</p><button class="secondary" data-action="clubspace-refresh">Réessayer</button></section>';
+  const players=clubCloudLeaderboard||[];
+  const playerCount=players.length;
+  const wins=players.reduce((sum,p)=>sum+Number(p.wins||0),0);
+  const top=players.slice(0,5);
+  return title('ESPACE CLUB','Vue d’ensemble','Bilan des parties enregistrées dans ton compte.')+
+    '<section class="panel"><div class="stat-grid">'+
+    [['Parties',clubCloudMatches.length],['Joueurs',playerCount],['Victoires',wins]].map(([label,value])=>
+      '<div class="stat"><strong>'+value+'</strong><span>'+label+'</span></div>').join('')+
+    '</div></section>'+
+    '<div class="section-head"><h2>Joueurs les plus actifs</h2></div>'+
+    '<section class="panel">'+(top.length?top.map((p,i)=>
+      '<div class="history-item"><div><b>'+(i+1)+'. '+esc(p.name)+'</b><p class="muted">'+p.games+' partie(s) · '+p.rate.toFixed(0)+' % de victoires</p></div>'+
+      '<b>'+p.wins+' victoire(s)</b></div>').join(''):'<p class="muted">Aucun joueur enregistré pour le moment.</p>')+
+    '</section>'+
+    '<p class="space-bottom"><button class="secondary" data-nav="leaderboard">Voir le classement complet</button> <button class="secondary" data-action="clubspace-refresh">Actualiser</button></p>'+
+    '<p class="muted" style="font-size:12px">Cette première version est en consultation uniquement : elle affiche les parties sauvegardées par ton compte. La gestion des membres et des tournois nécessitera ensuite des droits administrateur de club.</p>';
+}
 function clubLeaderboard() {
   if(clubCloudLeaderboardStatus==='idle') {
     setTimeout(clubLoadCloudLeaderboard,0);
