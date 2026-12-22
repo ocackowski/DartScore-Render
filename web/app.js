@@ -104,7 +104,7 @@ function lobby() {
 function historyPage() {
   const items=historyList();
   return title('STATISTIQUES','Historique','Tes dernières parties locales sur cet appareil.')+
-    '<p class="space-bottom"><button class="primary" data-nav="stats">Statistiques détaillées</button></p>'+
+    '<p class="space-bottom"><button class="primary" data-nav="stats">Statistiques détaillées</button> <button class="secondary" data-nav="leaderboard">Classement général</button></p>'+
     '<section class="panel">'+(items.length?items.map(g=>
       '<div class="history-item"><div><h3>'+esc(g.names[g.winner])+' gagne</h3><p class="muted">'+esc(g.names.join(' · '))+'</p></div>'+
       '<div><b>'+esc(g.mode)+'</b><p class="muted">'+new Date(g.date).toLocaleDateString('fr-FR')+'</p></div></div>').join(''):
@@ -136,7 +136,7 @@ function gamePage() {
 }
 function render() {
   app.innerHTML=state.page==='home'?home():state.page==='setup'?setup():state.page==='history'?historyPage():
-    state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='stats'?clubStats():
+    state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='stats'?clubStats():state.page==='leaderboard'?clubLeaderboard():
     state.page==='profile'?footballProfilePage():gamePage();
   document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',
     b.dataset.nav===(state.page==='game'?(state.online?'online':'home'):state.page)));
