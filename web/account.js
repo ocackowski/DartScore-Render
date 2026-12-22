@@ -69,8 +69,48 @@
           <div class="eyebrow">CONNECTÉ</div>
           <h3>${escapeHtml(currentUser.user_metadata?.display_name || currentUser.email || 'Joueur')}</h3>
           <p class="muted">${escapeHtml(currentUser.email || '')}</p>
-          <button type="button" class="danger" data-account-signout>Se déconnecter</button>
+          <div class="account-actions">
+            <button type="button" class="primary" data-account-history>Mes parties sauvegardées</button>
+            <button type="button" class="danger" data-account-signout>Se déconnecter</button>
+          </div>
+          <div id="account-history" class="account-history" aria-live="polite"></div>
         </section>`;
+    }
+  }
+
+  async function loadCloudHistory() {
+    const target = content.querySelector('#account-history');
+    if (!target || !currentUser) return;
+    target.innerHTML = '<p class="muted">Chargement de ton historique…</p>';
+    try {
+      const { data, error } = await client
+        .from('match_history')
+        .select('id, game_mode, completed_at, created_at, match_players(player_name, team_name, final_score, is_winner, three_dart_average, darts_thrown)')
+        .eq('created_by', currentUser.id)
+        .eq('status', 'completed')
+        .order('completed_at', { ascending: false })
+        .limit(30);
+      if (error) throw error;
+      if (!data?.length) {
+        target.innerHTML = '<p class="muted">Aucune partie sauvegardée dans ton compte pour le moment.</p>';
+        return;
+      }
+      target.innerHTML = '<h3>Dernières parties</h3>' + data.map(match => {
+        const players = Array.isArray(match.match_players) ? match.match_players : [];
+        const names = players.map(player =>
+          escapeHtml(player.player_name) + (player.is_winner ? ' 🏆' : '')
+        ).join(' · ');
+        const winner = players.find(player => player.is_winner);
+        const date = match.completed_at || match.created_at;
+        const average = winner?.three_dart_average == null ? '' :
+          '<p class="muted">Moyenne du gagnant : ' + Number(winner.three_dart_average).toFixed(2) + '</p>';
+        return '<article class="history-item"><div><b>' + escapeHtml(match.game_mode) + '</b>' +
+          '<p class="muted">' + (names || 'Joueurs non renseignés') + '</p>' + average +
+          '</div><p class="muted">' + (date ? new Date(date).toLocaleDateString('fr-FR') : '') + '</p></article>';
+      }).join('');
+    } catch (error) {
+      target.innerHTML = '<p class="muted">Impossible de charger l’historique : ' +
+        escapeHtml(error?.message || 'Erreur Supabase') + '</p>';
     }
   }
 
@@ -105,6 +145,7 @@
   dialog.addEventListener('click', event => {
     if (event.target === dialog || event.target.closest('[data-account-close]')) dialog.close();
     if (event.target.closest('[data-account-signout]')) signOut();
+    if (event.target.closest('[data-account-history]')) loadCloudHistory();
   });
 
   dialog.addEventListener('submit', async event => {
