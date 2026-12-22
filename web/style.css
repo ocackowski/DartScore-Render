@@ -170,3 +170,6 @@ legend { color: var(--teal); font-size: 12px; font-weight: 800; padding: 0 6px; 
 .account-dialog .notice { margin-top: 14px; }
 .account-dialog .notice.error { border-color: #b94c5b; color: #ff9aa6; }
 @media(max-width:700px) { .topbar-actions { gap: 7px; } .topbar-actions .status { display: none; } .account-dialog { padding: 16px; } }
+
+/* Cloud history action: make it easy to find in the account dialog. */
+.account-dialog [data-account-history] { flex: 1 1 100%; min-height: 50px; font-size: 15px; }
