@@ -13,7 +13,7 @@ L'offre Free convient au développement et aux premiers essais. Avant une commer
 
 ## État actuel
 
-Cette livraison prépare le schéma et les règles de sécurité, mais **ne connecte pas encore** le serveur Dart à Supabase. Aucun compte n'est activé dans l'application à ce stade. Le serveur actuel sert les fichiers Web et gère les salons WebSocket en mémoire ; son protocole reste inchangé.
+Le compte Supabase est intégré au client Web. La migration `002_save_completed_matches.sql` ajoute une fonction RPC sécurisée, appelée avec la session de l'utilisateur, pour enregistrer atomiquement les parties locales terminées et leurs joueurs. L'historique affiché reste encore local : le chargement cloud, les statistiques consolidées et la sauvegarde des salons en ligne sont des étapes suivantes. Le serveur Dart et son protocole WebSocket restent inchangés.
 
 ## Modèle de données
 
@@ -35,7 +35,7 @@ La migration active Row Level Security (RLS) sur toutes les tables applicatives 
 - Un joueur ne peut lire et modifier que son propre profil.
 - Les utilisateurs authentifiés peuvent lire l'annuaire des clubs ; chaque membre ne lit que sa propre ligne d'adhésion.
 - Une partie et ses détails ne sont lisibles que par son créateur ou un joueur inscrit comme participant.
-- Aucune politique client d'écriture n'est ouverte pour les matchs et les clubs : les écritures passent par le serveur Dart de confiance.
+- Les écritures de clubs restent fermées. Pour les parties locales, la migration 002 autorise uniquement une insertion par RPC avec le compte authentifié : le créateur est forcé à `auth.uid()`, les joueurs sont insérés dans la même transaction et la RLS interdit d'ajouter des joueurs à une partie appartenant à quelqu'un d'autre. Aucun secret service_role n'est exposé au navigateur.
 - La clé Supabase service role ne doit jamais apparaître dans Git, le navigateur, l'APK ou les variables embarquées dans l'application.
 
 La fonction SQL `can_access_match` évite les références récursives entre politiques RLS. Les tests de sécurité devront vérifier les accès avec deux comptes distincts avant mise en production.
@@ -59,11 +59,11 @@ Inscription, connexion, déconnexion, renouvellement de session et récupératio
 ## Compatibilité et migration progressive
 
 1. Créer le projet Supabase et conserver les secrets hors du dépôt.
-2. Appliquer la migration SQL dans un environnement de développement et vérifier les politiques RLS.
+2. Appliquer les migrations SQL dans l'ordre (`001_initial.sql`, puis `002_save_completed_matches.sql`) et vérifier les politiques RLS.
 3. Ajouter une couche repository Dart isolée derrière des interfaces ; ne pas mélanger SQL et logique de jeu.
 4. Ajouter les routes REST métier et les tests d'intégration.
 5. Faire évoluer les messages WebSocket de manière rétrocompatible : les joueurs anonymes continuent de jouer ; un compte authentifié peut associer le résultat à son profil.
-6. Enregistrer une partie terminée avec une clé d'idempotence pour éviter les doublons en cas de reconnexion.
+6. La sauvegarde des parties locales terminées utilise déjà la RPC `save_completed_match` et une clé d'idempotence ; étendre ensuite ce parcours aux parties en ligne.
 7. Connecter le client Web, puis Flutter Android, au même parcours d'authentification et au même contrat API.
 
 Les parties en cours doivent continuer à fonctionner si Supabase est momentanément indisponible. Une panne de la base ne doit pas bloquer le moteur de score local ou un salon déjà démarré.
