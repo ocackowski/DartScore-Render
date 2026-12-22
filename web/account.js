@@ -85,7 +85,7 @@
     try {
       const { data, error } = await client
         .from('match_history')
-        .select('id, game_mode, completed_at, created_at, match_players(player_name, team_name, final_score, is_winner, three_dart_average, darts_thrown)')
+        .select('id, game_mode, completed_at, created_at, match_players(player_name, team_name, final_score, is_winner, three_dart_average, darts_thrown, legs_won, sets_won)')
         .eq('created_by', currentUser.id)
         .eq('status', 'completed')
         .order('completed_at', { ascending: false })
@@ -95,18 +95,37 @@
         target.innerHTML = '<p class="muted">Aucune partie sauvegardée dans ton compte pour le moment.</p>';
         return;
       }
-      target.innerHTML = '<h3>Dernières parties</h3>' + data.map(match => {
+      target.innerHTML = '<h3>Dernières parties</h3>' + data.map((match, index) => {
         const players = Array.isArray(match.match_players) ? match.match_players : [];
-        const names = players.map(player =>
-          escapeHtml(player.player_name) + (player.is_winner ? ' 🏆' : '')
-        ).join(' · ');
         const winner = players.find(player => player.is_winner);
         const date = match.completed_at || match.created_at;
-        const average = winner?.three_dart_average == null ? '' :
-          '<p class="muted">Moyenne du gagnant : ' + Number(winner.three_dart_average).toFixed(2) + '</p>';
-        return '<article class="history-item"><div><b>' + escapeHtml(match.game_mode) + '</b>' +
-          '<p class="muted">' + (names || 'Joueurs non renseignés') + '</p>' + average +
-          '</div><p class="muted">' + (date ? new Date(date).toLocaleDateString('fr-FR') : '') + '</p></article>';
+        const dateLabel = date ? new Date(date).toLocaleString('fr-FR', {
+          day: '2-digit', month: '2-digit', year: 'numeric',
+          hour: '2-digit', minute: '2-digit'
+        }) : 'Date inconnue';
+        const rows = players.map(player => {
+          const average = player.three_dart_average == null ? '—' :
+            Number(player.three_dart_average).toFixed(2);
+          const team = player.team_name
+            ? '<span class="muted"> · ' + escapeHtml(player.team_name) + '</span>' : '';
+          return '<div class="cloud-player' + (player.is_winner ? ' is-winner' : '') + '">' +
+            '<div><b>' + escapeHtml(player.player_name || 'Joueur') + '</b>' +
+            (player.is_winner ? ' 🏆' : '') + team + '</div>' +
+            '<div class="cloud-player-stats">' +
+            '<span>Score <b>' + escapeHtml(player.final_score ?? '—') + '</b></span>' +
+            '<span>Moy. <b>' + average + '</b></span>' +
+            '<span>Fléchettes <b>' + escapeHtml(player.darts_thrown ?? '—') + '</b></span>' +
+            '<span>Legs <b>' + escapeHtml(player.legs_won ?? 0) + '</b></span>' +
+            '<span>Sets <b>' + escapeHtml(player.sets_won ?? 0) + '</b></span>' +
+            '</div></div>';
+        }).join('');
+        return '<article class="history-item cloud-history-item">' +
+          '<div class="cloud-history-summary"><b>' + escapeHtml(match.game_mode) + '</b>' +
+          '<p class="muted">' + (winner ? escapeHtml(winner.player_name) + ' gagne' : 'Partie terminée') + '</p>' +
+          '<p class="muted">' + dateLabel + '</p></div>' +
+          '<details class="cloud-match-details"><summary>Voir les scores</summary>' +
+          (rows || '<p class="muted">Aucun détail joueur disponible.</p>') +
+          '</details></article>';
       }).join('');
     } catch (error) {
       target.innerHTML = '<p class="muted">Impossible de charger l’historique : ' +
