@@ -270,7 +270,7 @@ function clubLeaderboard() {
     return title('DART SCORE CLUB','Classement général','Impossible de récupérer les résultats en ligne.')+
       '<section class="panel"><p class="muted">'+esc(clubCloudLeaderboardError)+'</p>'+
       '<button class="secondary" data-action="leaderboard-refresh">Réessayer</button></section>';
-  const months=[...new Set(clubCloudMatches.map(m=>String(m.completed_at||'').slice(0,7)).filter(x=>/^\\d{4}-\\d{2}$/.test(x)))].sort().reverse();
+  const months=[...new Set(clubCloudMatches.map(m=>String(m.completed_at||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)))].sort().reverse();
   if(!clubLeaderboardMonth || !months.includes(clubLeaderboardMonth)) clubLeaderboardMonth=months[0]||'';
   const filtered=clubCloudMatches.filter(m=>String(m.completed_at||'').slice(0,7)===clubLeaderboardMonth);
   const monthly=new Map();
