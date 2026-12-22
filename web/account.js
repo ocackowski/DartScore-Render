@@ -3,17 +3,11 @@
   const config = window.DARTSCORE_SUPABASE;
   const supabaseLib = window.supabase;
   const button = document.getElementById('account-open');
-  if (!config || !supabaseLib || !button) {
-    console.error('DartScore: Supabase client configuration or library is missing.');
+  if (!button) {
+    console.error('DartScore: account-open button is missing.');
     return;
   }
 
-  const client = supabaseLib.createClient(config.url, config.publishableKey);
-  let currentUser = null;
-  let busy = false;
-
-  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c =>
-    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dialog = document.createElement('dialog');
   dialog.className = 'account-dialog';
   dialog.setAttribute('aria-labelledby', 'account-title');
@@ -33,6 +27,27 @@
     message.textContent = text || '';
     message.classList.toggle('error', isError);
   }
+
+  // Always make the button responsive, even if a remote dependency failed to load.
+  if (!config || !supabaseLib?.createClient) {
+    content.innerHTML = '<p>Le service de compte ne s’est pas chargé correctement. Vérifie ta connexion Internet puis actualise la page. Si le problème persiste, contacte-nous.</p>';
+    button.addEventListener('click', () => {
+      showMessage('Configuration Supabase ou bibliothèque de connexion indisponible.', true);
+      if (!dialog.open) dialog.showModal();
+    });
+    console.error('DartScore: Supabase configuration or library is missing.', {
+      configLoaded: Boolean(config),
+      libraryLoaded: Boolean(supabaseLib)
+    });
+    return;
+  }
+
+  const client = supabaseLib.createClient(config.url, config.publishableKey);
+  let currentUser = null;
+  let busy = false;
+
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   function render() {
     button.textContent = currentUser ? 'Mon compte' : 'Connexion';
@@ -60,10 +75,31 @@
   }
 
   async function refreshUser() {
-    const { data, error } = await client.auth.getUser();
-    if (error) console.warn('DartScore auth status:', error.message);
-    currentUser = data?.user || null;
-    render();
+    try {
+      const { data, error } = await client.auth.getUser();
+      if (error) throw error;
+      currentUser = data?.user || null;
+      render();
+    } catch (error) {
+      showMessage(error?.message || 'Impossible de vérifier la session.', true);
+    }
+  }
+
+  async function signOut() {
+    if (busy) return;
+    busy = true;
+    showMessage('Déconnexion…');
+    try {
+      const { error } = await client.auth.signOut();
+      if (error) throw error;
+      currentUser = null;
+      render();
+      showMessage('Tu es déconnecté.');
+    } catch (error) {
+      showMessage(error?.message || 'Erreur pendant la déconnexion.', true);
+    } finally {
+      busy = false;
+    }
   }
 
   dialog.addEventListener('click', event => {
@@ -116,21 +152,6 @@
     }
   });
 
-  async function signOut() {
-    if (busy) return;
-    busy = true;
-    showMessage('Déconnexion…');
-    const { error } = await client.auth.signOut();
-    busy = false;
-    if (error) {
-      showMessage(error.message, true);
-      return;
-    }
-    currentUser = null;
-    render();
-    showMessage('Tu es déconnecté.');
-  }
-
   button.addEventListener('click', async () => {
     showMessage('');
     await refreshUser();
@@ -142,6 +163,7 @@
     render();
   });
 
+  render();
   refreshUser();
   window.DartScoreAuth = Object.freeze({
     getUser: () => currentUser,
