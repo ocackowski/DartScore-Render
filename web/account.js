@@ -152,10 +152,11 @@
     }
   });
 
-  button.addEventListener('click', async () => {
+  button.addEventListener('click', () => {
+    // Open the dialog immediately: network checks must never block the UI.
     showMessage('');
-    await refreshUser();
     if (!dialog.open) dialog.showModal();
+    refreshUser();
   });
 
   client.auth.onAuthStateChange((_event, session) => {
