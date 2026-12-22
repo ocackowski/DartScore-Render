@@ -57,6 +57,9 @@ function matchHit(g,n,m,label) {
       g.marks[p][i]=Math.min(3,sum);
       if(sum>3 && g.marks.some((marks,s)=>s!==p && marks[i]<3)) g.scores[p]+=(sum-3)*n;
     }
+    // Le Cricket se gagne en fermant les 7 cibles avec un score au
+    // moins égal à celui de tous les adversaires. Si plusieurs joueurs
+    // ont fermé, le meilleur score départage les joueurs.
     const best=Math.max(...g.scores);
     const order=[p,...g.names.map((_,s)=>s).filter(s=>s!==p)];
     const winner=order.find(s=>g.marks[s].every(v=>v===3) && g.scores[s]>=best);
