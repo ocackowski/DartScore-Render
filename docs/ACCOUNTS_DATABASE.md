@@ -1,83 +1,93 @@
-# Comptes, profils et historique — fondation technique
+# Comptes, profils et historique — intégration Supabase
+
+## Décision d'architecture
+
+Supabase est retenu comme socle de départ pour les comptes et les données partagées de Dart Score.
+
+- **Supabase Auth** gère inscription, connexion, validation d'e-mail, récupération et sessions.
+- **Supabase PostgreSQL** conserve profils, clubs, parties, joueurs et statistiques.
+- **Le serveur Dart** reste le point de confiance pour enregistrer les résultats et faire évoluer le protocole de jeu.
+- Les clients Web et Android utilisent le même contrat fonctionnel. La clé publique Supabase (publishable/anon) peut être utilisée côté client avec RLS ; la clé **service_role/secret reste exclusivement côté serveur**.
+
+L'offre Free convient au développement et aux premiers essais. Avant une commercialisation avec de vrais utilisateurs, prévoir sauvegardes, surveillance, disponibilité et passage à une offre adaptée.
 
 ## État actuel
 
-Cette livraison ajoute le schéma PostgreSQL initial et ce contrat d'intégration. Elle **n'active pas encore** les comptes dans l'application : le serveur Dart actuel n'a ni couche SQL, ni endpoints HTTP JSON, ni mécanisme d'authentification. Les salons WebSocket existants restent en mémoire et leur protocole n'est pas modifié.
-
-## Objectifs fonctionnels
-
-1. Un joueur peut créer un compte, se connecter et fermer sa session.
-2. Son profil (pseudo, avatar, club) est commun au Web et à Android.
-3. Les parties terminées peuvent être associées à des comptes, y compris les parties avec invités.
-4. L'historique et les statistiques sont consultables sur les deux plateformes.
-5. Les comptes et données personnelles peuvent être exportés et supprimés conformément au RGPD.
-6. Un club peut gérer ses membres avec des rôles distincts.
+Cette livraison prépare le schéma et les règles de sécurité, mais **ne connecte pas encore** le serveur Dart à Supabase. Aucun compte n'est activé dans l'application à ce stade. Le serveur actuel sert les fichiers Web et gère les salons WebSocket en mémoire ; son protocole reste inchangé.
 
 ## Modèle de données
 
-La migration `001_initial.sql` crée :
+La migration `db/migrations/001_initial.sql` est prévue pour un projet Supabase :
 
-- `users` : identité du compte et état.
-- `player_profiles` : pseudo et informations de joueur.
-- `auth_sessions` : empreintes des jetons de renouvellement, jamais les jetons en clair.
+- `auth.users` : identité et authentification gérées par Supabase ; aucun mot de passe n'est stocké dans les tables Dart Score.
+- `player_profiles` : pseudo, avatar, club de rattachement ; un profil est créé automatiquement à l'inscription.
 - `clubs` et `club_members` : clubs et rôles.
-- `match_history` : règles, mode, statut, dates et vainqueur.
+- `match_history` : règles, mode, statut, dates, vainqueur et clé d'idempotence.
 - `match_players` : sièges, invités, scores et statistiques individuelles.
 - `match_legs` : résultats par manche et set.
 
-Les joueurs invités restent possibles : un siège de partie peut avoir un nom sans compte associé. Les parties ne doivent pas être perdues si un compte est supprimé.
+Les joueurs invités restent possibles : un siège peut contenir un nom sans compte associé. Si un compte est supprimé, les résultats historiques et le nom du joueur sont conservés.
+
+## Sécurité et RLS
+
+La migration active Row Level Security (RLS) sur toutes les tables applicatives :
+
+- Un joueur ne peut lire et modifier que son propre profil.
+- Les utilisateurs authentifiés peuvent lire l'annuaire des clubs ; chaque membre ne lit que sa propre ligne d'adhésion.
+- Une partie et ses détails ne sont lisibles que par son créateur ou un joueur inscrit comme participant.
+- Aucune politique client d'écriture n'est ouverte pour les matchs et les clubs : les écritures passent par le serveur Dart de confiance.
+- La clé Supabase service role ne doit jamais apparaître dans Git, le navigateur, l'APK ou les variables embarquées dans l'application.
+
+La fonction SQL `can_access_match` évite les références récursives entre politiques RLS. Les tests de sécurité devront vérifier les accès avec deux comptes distincts avant mise en production.
 
 ## Contrat API cible
 
-Toutes les routes sont sous `/api/v1`. Les réponses JSON utilisent des codes HTTP standards et ne renvoient jamais de hash de mot de passe ou de jeton de session.
+Les routes métier du serveur restent sous `/api/v1`. Les routes d'identité ne seront pas réimplémentées : le client utilisera Supabase Auth et transmettra un jeton d'accès au serveur, qui devra vérifier ce jeton avant toute action protégée.
 
 | Méthode | Route | Rôle |
 |---|---|---|
-| POST | `/auth/register` | Créer un compte et son profil |
-| POST | `/auth/login` | Ouvrir une session |
-| POST | `/auth/refresh` | Renouveler la session |
-| POST | `/auth/logout` | Révoquer la session courante |
-| GET | `/me` | Lire le compte et le profil |
-| PATCH | `/me/profile` | Modifier le pseudo et l'avatar |
-| GET | `/me/matches` | Historique paginé |
-| GET | `/me/stats` | Statistiques agrégées |
-| POST | `/matches` | Enregistrer une partie terminée |
-| GET | `/matches/{id}` | Lire une partie autorisée |
-| DELETE | `/me` | Demander la suppression du compte |
+| GET | `/api/v1/me` | Lire le compte et le profil |
+| PATCH | `/api/v1/me/profile` | Modifier le pseudo et l'avatar |
+| GET | `/api/v1/me/matches` | Historique paginé |
+| GET | `/api/v1/me/stats` | Statistiques agrégées |
+| POST | `/api/v1/matches` | Enregistrer une partie terminée |
+| GET | `/api/v1/matches/{id}` | Lire une partie autorisée |
+| DELETE | `/api/v1/me` | Déclencher le processus de suppression du compte |
 
-## Règles de sécurité obligatoires
-
-- Utiliser HTTPS en production.
-- Ne jamais stocker de mot de passe en clair. Si l'authentification est gérée par Dart, utiliser Argon2id avec paramètres adaptés et une bibliothèque maintenue ; sinon déléguer à un fournisseur d'identité OIDC.
-- Générer des jetons aléatoires cryptographiquement sûrs ; ne stocker en base que l'empreinte SHA-256 du jeton de renouvellement. Rotation à chaque renouvellement et révocation à la déconnexion.
-- Durées de vie courtes pour les jetons d'accès ; ne pas placer de jetons dans les URL ou les journaux.
-- Paramètres SQL liés, validation stricte des entrées, limitation de débit sur inscription/connexion.
-- Vérifier l'autorisation sur chaque lecture/modification : un joueur ne peut consulter que ses données et les parties auxquelles il a accès.
-- Secrets et chaîne PostgreSQL uniquement dans les variables d'environnement du service, jamais dans Git.
-- Prévoir sauvegardes chiffrées, restauration testée, politique de conservation et journalisation sans données sensibles.
+Inscription, connexion, déconnexion, renouvellement de session et récupération du mot de passe sont fournis par Supabase Auth. Le serveur doit valider les JWT avec les mécanismes officiels Supabase (JWKS ou vérification Auth côté serveur) ; décoder un JWT sans vérifier sa signature n'est jamais suffisant.
 
 ## Compatibilité et migration progressive
 
-1. Déployer PostgreSQL et appliquer la migration sans modifier le serveur existant.
-2. Ajouter une couche repository isolée derrière des interfaces Dart ; ne pas mélanger SQL et logique de jeu.
-3. Ajouter les routes REST et les tests d'intégration avant l'écran de connexion.
-4. Faire évoluer les messages WebSocket de manière rétrocompatible : les clients anonymes continuent de jouer ; un compte authentifié peut associer la partie à son profil.
-5. Enregistrer une partie uniquement à sa fin, avec un identifiant idempotent pour éviter les doublons en cas de reconnexion.
-6. Connecter ensuite le client Web, puis Flutter Android, au même contrat API.
+1. Créer le projet Supabase et conserver les secrets hors du dépôt.
+2. Appliquer la migration SQL dans un environnement de développement et vérifier les politiques RLS.
+3. Ajouter une couche repository Dart isolée derrière des interfaces ; ne pas mélanger SQL et logique de jeu.
+4. Ajouter les routes REST métier et les tests d'intégration.
+5. Faire évoluer les messages WebSocket de manière rétrocompatible : les joueurs anonymes continuent de jouer ; un compte authentifié peut associer le résultat à son profil.
+6. Enregistrer une partie terminée avec une clé d'idempotence pour éviter les doublons en cas de reconnexion.
+7. Connecter le client Web, puis Flutter Android, au même parcours d'authentification et au même contrat API.
 
-## Points à décider avant l'implémentation de l'authentification
+Les parties en cours doivent continuer à fonctionner si Supabase est momentanément indisponible. Une panne de la base ne doit pas bloquer le moteur de score local ou un salon déjà démarré.
 
-- Fournisseur d'identité : authentification gérée par Dart ou fournisseur OIDC.
-- Hébergeur PostgreSQL et stratégie de sauvegarde.
-- Politique de validation d'adresse e-mail et de récupération de compte.
-- Politique de conservation des données et consentements analytiques.
+## Configuration requise (à fournir hors Git)
+
+Côté client :
+- URL du projet Supabase.
+- Clé publishable/anon uniquement.
+
+Côté serveur :
+- URL du projet Supabase.
+- Clé service role/secret, stockée dans les variables d'environnement du service.
+- Configuration de validation des jetons.
+
+Ne jamais demander ni committer de mot de passe, clé privée ou secret dans le dépôt.
 
 ## Critères d'acceptation
 
-- Deux appareils peuvent se connecter au même compte et retrouver le même profil.
+- Un compte créé sur le Web peut se connecter sur Android et retrouver le même profil.
+- Un utilisateur ne peut pas lire le profil privé, les matchs ou les données d'un autre utilisateur.
 - Une partie locale ou en ligne peut être enregistrée une seule fois.
 - Les invités restent affichés dans l'historique.
 - Les statistiques sont cohérentes avec les parties enregistrées.
-- Un utilisateur ne peut jamais lire les données privées d'un autre utilisateur.
-- Une déconnexion révoque le jeton de renouvellement.
+- La déconnexion et la révocation de session sont gérées par Supabase Auth.
 - Les parties en cours continuent de fonctionner si la base de données est temporairement indisponible.
+- Aucun secret serveur n'est présent dans le client ou dans Git.
