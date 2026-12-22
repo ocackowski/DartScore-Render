@@ -26,6 +26,12 @@ CREATE POLICY "match_players_insert_own_match" ON public.match_players
 
 GRANT INSERT ON public.match_history, public.match_players TO authenticated;
 
+-- Team formats can contain up to 16 individual players (4 teams × 4 members).
+ALTER TABLE public.match_players
+  DROP CONSTRAINT IF EXISTS match_players_seat_check;
+ALTER TABLE public.match_players
+  ADD CONSTRAINT match_players_seat_check CHECK (seat BETWEEN 0 AND 31);
+
 CREATE OR REPLACE FUNCTION public.save_completed_match(match_data JSONB)
 RETURNS UUID
 LANGUAGE plpgsql
