@@ -270,6 +270,7 @@ document.addEventListener('click',async event=>{
     case 'practice': clubStartPractice(b.dataset.mode); break;
     case 'bot': state.mode='501'; setupData.opponent='bot'; state.page='setup'; render(); break;
     case 'voice': clubToggleVoice(); render(); break;
+    case 'leaderboard-refresh': clubCloudLeaderboardStatus='idle'; clubLoadCloudLeaderboard(); break;
     case 'leave': if (leave()) render(); break;
     case 'resume': connect('resume'); break;
     case 'copy':
