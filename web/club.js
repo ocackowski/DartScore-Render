@@ -262,6 +262,14 @@ async function clubLoadCloudLeaderboard() {
   }
   render();
 }
+// Rafraîchit les statistiques après l'enregistrement cloud d'une partie.
+window.DartScoreRefreshCloudStats = function() {
+  if (clubCloudLeaderboardStatus === 'loading') return;
+  clubCloudLeaderboardStatus = 'idle';
+  clubCloudLeaderboardError = '';
+  return clubLoadCloudLeaderboard();
+};
+
 let clubCloudLeaderboardError='';
 let clubLeaderboardSort='wins';
 
