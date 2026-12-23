@@ -216,6 +216,17 @@
         .eq('user_id', currentUser.id).maybeSingle();
       if (error) throw error;
       playerProfile = data || { display_name: currentUser.user_metadata?.display_name || '', nickname: '', bio: '', photo_data: '' };
+      // Reuse a photo already selected in the local "Mon club" profile when
+      // this account has not yet saved a cloud profile photo on this device.
+      if (!playerProfile.photo_data) {
+        try {
+          const localProfile = JSON.parse(localStorage.getItem('dartFootballProfile') || '{}');
+          if (typeof localProfile.photo === 'string' &&
+              /^data:image\/(jpeg|png|webp);base64,/i.test(localProfile.photo)) {
+            playerProfile.photo_data = localProfile.photo;
+          }
+        } catch (_) {}
+      }
       if (dialog.open) render();
     } catch (error) {
       showMessage('Le profil en ligne n’est pas encore configuré. Une mise à jour de la base est nécessaire.', true);
