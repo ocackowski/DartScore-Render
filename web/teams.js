@@ -133,7 +133,30 @@ function footballProfilePage() {
     '<div class="section-head"><h2>Mon historique récent</h2></div><section class="panel">'+(recent||'<p class="muted">Aucune partie locale enregistrée pour ce pseudo.</p>')+'</section>';
 }
 document.addEventListener('change',e=>{
-  if(e.target.id==='football-select') {
+  if(e.target.id==='profile-photo-file') {
+    const file=e.target.files?.[0]; if(!file) return;
+    if(!file.type.startsWith('image/')) { alert('Choisis un fichier image.'); e.target.value=''; return; }
+    if(file.size>8*1024*1024) { alert('La photo doit faire moins de 8 Mo.'); e.target.value=''; return; }
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        const scale=Math.min(1,512/Math.max(img.width,img.height));
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(img.width*scale));
+        canvas.height=Math.max(1,Math.round(img.height*scale));
+        canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+        const data=canvas.toDataURL('image/jpeg',0.78);
+        const hidden=document.querySelector('#football-profile input[name="photo"]');
+        if(hidden) hidden.value=data;
+        const preview=document.getElementById('profile-photo-preview');
+        if(preview) preview.innerHTML='<img src="'+data+'" alt="Aperçu de la photo" style="width:76px;height:76px;border-radius:50%;object-fit:cover">';
+      };
+      img.onerror=()=>alert('Impossible de lire cette image.');
+      img.src=String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  } else if(e.target.id==='football-select') {
     const custom=document.getElementById('football-custom');
     if(custom) custom.hidden=e.target.value!=='custom';
     footballPreview();
