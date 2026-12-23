@@ -496,6 +496,8 @@ document.addEventListener('change',event=>{
 
 // Shared club tournaments (Supabase).
 let clubTournaments=[];
+let clubTournamentMatches=[];
+let clubTournamentUserId='';
 let clubTournamentStatus='idle';
 let clubTournamentError='';
 async function clubLoadTournaments() {
@@ -506,11 +508,15 @@ async function clubLoadTournaments() {
     if(!client) {clubTournamentStatus='login'; render(); return;}
     const {data:userData,error:userError}=await client.auth.getUser();
     if(userError || !userData?.user) {clubTournamentStatus='login'; render(); return;}
-    const {data,error}=await client.from('club_tournaments')
-      .select('id, name, tournament_date, format, players, status, winner, created_at')
-      .order('tournament_date',{ascending:true}).limit(100);
+    clubTournamentUserId=userData.user.id;
+    const [{data,error},{data:matches,error:matchError}]=await Promise.all([
+      client.from('club_tournaments').select('id, name, tournament_date, format, players, status, winner, created_at').order('tournament_date',{ascending:true}).limit(100),
+      client.from('club_tournament_matches').select('id, tournament_id, round_number, match_number, player1, player2, score1, score2, status, winner').order('round_number').order('match_number')
+    ]);
     if(error) throw error;
+    if(matchError) throw matchError;
     clubTournaments=data||[];
+    clubTournamentMatches=matches||[];
     clubTournamentStatus='ready';
   } catch(error) {
     clubTournamentError=String(error?.message||'Erreur de chargement');
@@ -518,16 +524,34 @@ async function clubLoadTournaments() {
   }
   render();
 }
+function clubTournamentStandings(tournamentId,players) {
+  const rows=new Map(players.map(name=>[name,{name,played:0,wins:0,draws:0,losses:0,for:0,against:0,points:0}]));
+  for(const m of clubTournamentMatches.filter(x=>x.tournament_id===tournamentId && x.status==='completed')) {
+    const p1=rows.get(m.player1),p2=rows.get(m.player2);
+    if(!p1||!p2) continue;
+    const s1=Number(m.score1)||0,s2=Number(m.score2)||0;
+    p1.played++;p2.played++;p1.for+=s1;p1.against+=s2;p2.for+=s2;p2.against+=s1;
+    if(s1>s2){p1.wins++;p1.points+=3;p2.losses++;}
+    else if(s2>s1){p2.wins++;p2.points+=3;p1.losses++;}
+    else {p1.draws++;p2.draws++;p1.points++;p2.points++;}
+  }
+  return [...rows.values()].sort((a,b)=>b.points-a.points||((b.for-b.against)-(a.for-a.against))||b.for-a.for||a.name.localeCompare(b.name,'fr'));
+}
 function clubTournamentPage() {
   if(clubTournamentStatus==='idle') {setTimeout(clubLoadTournaments,0); return title('DART SCORE CLUB','Tournois','Organise des compétitions et retrouve les inscrits.')+'<section class="panel"><p class="muted">Chargement des tournois…</p></section>';}
   if(clubTournamentStatus==='loading') return title('DART SCORE CLUB','Tournois','Chargement…')+'<section class="panel"><p class="muted">Chargement des tournois…</p></section>';
   if(clubTournamentStatus==='login') return title('DART SCORE CLUB','Tournois','Connecte-toi pour créer et consulter les compétitions.')+'<section class="panel"><p class="muted">Ouvre « Mon compte » puis reviens ici.</p></section>';
   const list=clubTournaments.map(t=>{
     const players=Array.isArray(t.players)?t.players:[];
+    const matches=clubTournamentMatches.filter(m=>m.tournament_id===t.id);
     const label=t.status==='completed'?'Terminé':t.status==='in_progress'?'En cours':'À venir';
-    return '<article class="history-item"><div><h3>'+esc(t.name)+'</h3><p class="muted">'+(t.tournament_date?new Date(t.tournament_date+'T12:00:00').toLocaleDateString('fr-FR'):'Date à définir')+' · '+esc(t.format)+'</p><p>'+players.map(esc).join(' · ')+'</p>'+(t.winner?'<p class="muted">Vainqueur : '+esc(t.winner)+'</p>':'')+'</div><div><b>'+label+'</b>'+(t.status!=='completed'?'<button class="secondary small" data-action="tournament-status" data-id="'+esc(t.id)+'" data-status="'+(t.status==='planned'?'in_progress':'completed')+'">'+(t.status==='planned'?'Démarrer':'Terminer')+'</button>':'')+'</div></article>';
+    const matchList=matches.map(m=>'<form class="history-item" id="club-match-score-form" data-match="'+esc(m.id)+'"><div><b>'+esc(m.player1)+' – '+esc(m.player2)+'</b><p class="muted">'+(m.status==='completed'?'Terminé · '+esc(m.winner):'Match à jouer')+'</p></div><div style="display:flex;align-items:center;gap:6px"><input aria-label="Score de '+esc(m.player1)+'" name="score1" type="number" min="0" max="999" value="'+Number(m.score1||0)+'" required style="width:58px"><span>–</span><input aria-label="Score de '+esc(m.player2)+'" name="score2" type="number" min="0" max="999" value="'+Number(m.score2||0)+'" required style="width:58px"><button class="secondary small" type="submit">Enregistrer</button></div></form>').join('');
+    const standings=clubTournamentStandings(t.id,players);
+    const ranking=standings.some(p=>p.played)?'<h3>Classement</h3>'+standings.map((p,i)=>'<div class="history-item"><b>'+(i+1)+'. '+esc(p.name)+'</b><span>'+p.points+' pts · '+p.wins+' V · '+p.draws+' N · '+p.losses+' D · diff. '+(p.for-p.against)+'</span></div>').join(''):'';
+    const generate=matches.length?'':'<button class="secondary" data-action="tournament-generate" data-id="'+esc(t.id)+'">Générer les matchs</button>';
+    return '<article class="panel"><div class="history-item"><div><h3>'+esc(t.name)+'</h3><p class="muted">'+(t.tournament_date?new Date(t.tournament_date+'T12:00:00').toLocaleDateString('fr-FR'):'Date à définir')+' · '+esc(t.format)+'</p><p>'+players.map(esc).join(' · ')+'</p>'+(t.winner?'<p class="muted">Vainqueur : '+esc(t.winner)+'</p>':'')+'</div><div><b>'+label+'</b>'+(t.status!=='completed'?'<button class="secondary small" data-action="tournament-status" data-id="'+esc(t.id)+'" data-status="'+(t.status==='planned'?'in_progress':'completed')+'">'+(t.status==='planned'?'Démarrer':'Terminer')+'</button>':'')+'</div></div><div class="section-head"><h3>Matchs</h3>'+generate+'</div>'+(matchList||'<p class="muted">Aucun match généré.</p>')+ranking+'</article>';
   }).join('');
-  return title('DART SCORE CLUB','Tournois','Crée une compétition et inscris les joueurs.')+
+  return title('DART SCORE CLUB','Tournois','Saisis les scores : le classement se met à jour automatiquement.')+
     (clubTournamentStatus==='error'?'<section class="panel"><p class="muted">'+esc(clubTournamentError)+'</p><button class="secondary" data-action="tournament-refresh">Réessayer</button></section>':'')+
     '<form class="panel form" id="club-tournament-form"><h2>Créer un tournoi</h2><label>Nom du tournoi<input name="name" maxlength="60" required placeholder="Ex. Tournoi du club"></label><label>Date<input name="date" type="date" required></label><label>Format<select name="format"><option value="Élimination directe">Élimination directe</option><option value="Championnat">Championnat</option><option value="Amical">Amical</option></select></label><label>Joueurs inscrits<textarea name="players" rows="5" maxlength="2000" placeholder="Un joueur par ligne" required></textarea></label><button class="primary" type="submit">Créer le tournoi</button></form>'+
     '<div class="section-head"><h2>Compétitions</h2><button class="secondary" data-action="tournament-refresh">Actualiser</button></div><section class="panel">'+(list||'<p class="muted">Aucun tournoi pour le moment.</p>')+'</section>';
