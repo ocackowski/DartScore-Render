@@ -138,7 +138,7 @@ function gamePage() {
 }
 function render() {
   app.innerHTML=state.page==='home'?home():state.page==='setup'?setup():state.page==='history'?historyPage():
-    state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='stats'?clubStats():state.page==='leaderboard'?clubLeaderboard():state.page==='clubspace'?clubClubSpace():state.page==='clubplayers'?clubPlayersPage():
+    state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='stats'?clubStats():state.page==='leaderboard'?clubLeaderboard():state.page==='clubspace'?clubClubSpace():state.page==='clubplayers'?clubPlayersPage():state.page==='playerdetail'?clubPlayerDetail():
     state.page==='profile'?footballProfilePage():gamePage();
   document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',
     b.dataset.nav===(state.page==='game'?(state.online?'online':'home'):state.page)));
@@ -274,6 +274,7 @@ document.addEventListener('click',async event=>{
     case 'voice': clubToggleVoice(); render(); break;
     case 'leaderboard-refresh': clubCloudLeaderboardStatus='idle'; clubLoadCloudLeaderboard(); break;
     case 'clubspace-refresh': clubCloudLeaderboardStatus='idle'; clubLoadCloudLeaderboard(); break;
+    case 'player-detail': clubSelectedPlayer=b.dataset.player||''; state.page='playerdetail'; render(); break;
     case 'leaderboard-wins': clubLeaderboardSort='wins'; render(); break;
     case 'leaderboard-average': clubLeaderboardSort='average'; render(); break;
     case 'leave': if (leave()) render(); break;
