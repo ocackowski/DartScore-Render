@@ -225,7 +225,7 @@ async function clubLoadCloudLeaderboard() {
     const {data:userData,error:userError}=await client.auth.getUser();
     if(userError || !userData?.user) {clubCloudLeaderboardStatus='login'; render(); return;}
     const {data,error}=await client.from('match_history')
-      .select('id, completed_at, match_players(player_name, is_winner, three_dart_average, darts_thrown)')
+      .select('id, completed_at, extra, match_players(seat, player_name, is_winner, three_dart_average, darts_thrown)')
       .eq('created_by',userData.user.id).eq('status','completed')
       .order('completed_at',{ascending:false}).limit(500);
     if(error) throw error;
@@ -437,55 +437,68 @@ function clubLeaderboard() {
 }
 let clubSelected='Tous';
 function clubStats() {
-  let rows=[];
-  try {rows=JSON.parse(localStorage.getItem('dartClubPerformance')||'[]');} catch (_) {}
-  const names=[...new Set(rows.flatMap(r=>r.names))];
+  if(clubCloudLeaderboardStatus==='idle') {
+    setTimeout(clubLoadCloudLeaderboard,0);
+    return title('STATISTIQUES','Tableau de bord','Chargement des statistiques sauvegardées dans ton compte.')+
+      '<section class="panel"><p class="muted">Chargement de tes statistiques…</p></section>';
+  }
+  if(clubCloudLeaderboardStatus==='loading')
+    return title('STATISTIQUES','Tableau de bord','Chargement…')+
+      '<section class="panel"><p class="muted">Chargement de tes statistiques…</p></section>';
+  if(clubCloudLeaderboardStatus==='login')
+    return title('STATISTIQUES','Tableau de bord','Connecte-toi pour retrouver tes statistiques sur tous tes appareils.')+
+      '<section class="panel"><p class="muted">Ouvre « Mon compte », connecte-toi, puis reviens ici.</p></section>';
+  if(clubCloudLeaderboardStatus==='error')
+    return title('STATISTIQUES','Tableau de bord','Les statistiques ne sont pas disponibles pour le moment.')+
+      '<section class="panel"><p class="muted">'+esc(clubCloudLeaderboardError||'Erreur de chargement')+'</p><button class="secondary" data-action="leaderboard-refresh">Réessayer</button></section>';
+
+  const rows=clubCloudMatches||[];
+  const names=[...new Set(rows.flatMap(match=>(match.match_players||[])
+    .map(player=>String(player.player_name||'').trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'fr'));
   if(clubSelected!=='Tous' && !names.includes(clubSelected)) clubSelected='Tous';
   let darts=0,points=0,wins=0,games=0,successfulDarts=0,individualDarts=0,bestSeries=0;
   const sectors=Array(26).fill(0);
-  for(const row of rows) {
-    let included=false;
-    row.names.forEach((name,p)=>{
-      if(clubSelected!=='Tous' && name!==clubSelected) return;
-      included=true;
-      if(clubSelected!=='Tous' && (row.winners?row.winners.includes(p):row.winner===p)) wins++;
-      const manual=row.totals?.[p];
-      const manualEntries=Array.isArray(manual)?manual:[manual];
-      for(const entry of manualEntries) {
-        darts+=Number(entry?.darts||0); points+=Number(entry?.points||0);
-      }
-      const raw=row.hits?.[p]||[];
-      const playerDarts=Array.isArray(raw[0]) && typeof raw[0][0]==='number' ? raw :
-        (Array.isArray(raw)?raw.flat(1):[]);
+  for(const match of rows) {
+    const players=match.match_players||[];
+    const selected=players.filter(player=>clubSelected==='Tous' ||
+      String(player.player_name||'').trim()===clubSelected);
+    if(!selected.length) continue;
+    games++;
+    for(const player of selected) {
+      if(player.is_winner) wins++;
+      const seat=Number(player.seat||0);
+      const detail=match.extra?.player_throws?.[seat]||{};
+      const manualDarts=Number(detail.manual_darts||0);
+      const manualPoints=Number(detail.manual_points||0);
+      darts+=manualDarts; points+=manualPoints;
+      const throws=Array.isArray(detail.darts)?detail.darts:[];
       let volley=0;
-      playerDarts.forEach(([n,m],i)=>{
-        n=Number(n||0); m=Number(m||1);
-        darts++; individualDarts++;
-        points+=n*m;
+      throws.forEach((hit,index)=>{
+        const n=Number(hit?.[0]||0), multiplier=Number(hit?.[1]||1);
+        darts++; individualDarts++; points+=n*multiplier;
         if(n>0) successfulDarts++;
         if(n>=0 && n<=25) sectors[n]++;
-        volley+=n*m;
-        if((i+1)%3===0) {bestSeries=Math.max(bestSeries,volley); volley=0;}
+        volley+=n*multiplier;
+        if((index+1)%3===0) {bestSeries=Math.max(bestSeries,volley);volley=0;}
       });
       if(volley) bestSeries=Math.max(bestSeries,volley);
-    });
-    if(included) games++;
-    if(clubSelected==='Tous' && row.winner>=0) wins++;
+    }
   }
   const max=Math.max(1,...sectors);
   const accuracy=individualDarts?(successfulDarts*100/individualDarts).toFixed(1)+' %':'—';
-  return title('STATISTIQUES','Tableau de bord','Parties locales enregistrées depuis cette version.')+
+  return title('STATISTIQUES','Tableau de bord','Statistiques synchronisées depuis les parties sauvegardées dans ton compte.')+
     '<section class="panel"><label>Joueur<select id="club-player">'+['Tous',...names].map(n=>
       '<option '+(n===clubSelected?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'+
     '<div class="stat-grid">'+[['Parties',games],['Victoires',wins],['Fléchettes',darts],
       ['Moyenne sur 3',darts?(points*3/darts).toFixed(2):'—'],['Meilleure série',bestSeries],
       ['Précision (saisies individuelles)',accuracy]].map(([label,v])=>
       '<div class="stat"><strong>'+v+'</strong><span>'+label+'</span></div>').join('')+'</div>'+
-    '<p class="muted" style="font-size:12px;margin-top:10px">La précision ne compte que les fléchettes saisies individuellement. Les volées saisies en total ne permettent pas de connaître les ratés.</p></section>'+
+    '<p class="muted" style="font-size:12px;margin-top:10px">Les statistiques proviennent de ton compte et sont disponibles sur tes appareils connectés. La précision ne compte que les fléchettes saisies individuellement.</p></section>'+
     '<div class="section-head"><h2>Impacts par secteur</h2></div><section class="panel"><div class="heat-grid">'+
     [...Array.from({length:20},(_,i)=>i+1),25].map(n=>'<div style="background:rgba(85,222,198,'+
       (.06+.65*sectors[n]/max)+')"><b>'+(n===25?'Bull':n)+'</b><span>'+sectors[n]+'</span></div>').join('')+
-    '</div></section>';
+    '</div></section>'+
+    '<button class="secondary" data-action="leaderboard-refresh">Actualiser les statistiques</button>';
 }
 document.addEventListener('change',event=>{
   if(event.target.id==='club-player') {clubSelected=event.target.value; render();}
