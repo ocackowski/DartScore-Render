@@ -322,12 +322,49 @@ document.addEventListener('click',async event=>{
       const client=window.DartScoreAuth?.getClient?.();
       if(!client||!clubTournamentUserId) {alert('Connecte-toi pour générer les matchs.');break;}
       const fixtures=[];
-      for(let i=0;i<players.length;i++) for(let j=i+1;j<players.length;j++)
-        fixtures.push({tournament_id:tournament.id,created_by:clubTournamentUserId,round_number:1,match_number:fixtures.length+1,player1:players[i],player2:players[j],score1:0,score2:0,status:'planned',winner:''});
+      if(tournament.format==='Élimination directe') {
+        for(let i=0;i<players.length;i+=2) {
+          const p1=players[i],p2=players[i+1]||'BYE',bye=p2==='BYE';
+          fixtures.push({tournament_id:tournament.id,created_by:clubTournamentUserId,round_number:1,match_number:fixtures.length+1,player1:p1,player2:p2,score1:0,score2:0,status:bye?'completed':'planned',winner:bye?p1:''});
+        }
+      } else {
+        for(let i=0;i<players.length;i++) for(let j=i+1;j<players.length;j++)
+          fixtures.push({tournament_id:tournament.id,created_by:clubTournamentUserId,round_number:1,match_number:fixtures.length+1,player1:players[i],player2:players[j],score1:0,score2:0,status:'planned',winner:''});
+      }
       b.disabled=true;
       client.from('club_tournament_matches').insert(fixtures)
         .then(({error})=>{if(error)throw error;clubTournamentStatus='idle';clubLoadTournaments();})
         .catch(error=>{alert('Impossible de générer les matchs : '+(error.message||'erreur'));b.disabled=false;});
+      break;
+    }
+    case 'tournament-next-round': {
+      const tournament=clubTournaments.find(t=>t.id===b.dataset.id);
+      if(!tournament || tournament.format!=='Élimination directe') break;
+      const all=clubTournamentMatches.filter(m=>m.tournament_id===tournament.id);
+      const round=Math.max(...all.map(m=>Number(m.round_number)||1));
+      const current=all.filter(m=>Number(m.round_number)===round);
+      if(!current.length || current.some(m=>m.status!=='completed')) {alert('Termine tous les matchs du tour en cours.');break;}
+      const winners=current.map(m=>String(m.winner||'').trim()).filter(w=>w && w!=='Égalité');
+      if(winners.length<2) {
+        if(winners.length===1) {
+          const client=window.DartScoreAuth?.getClient?.();
+          if(client) client.from('club_tournaments').update({status:'completed',winner:winners[0]}).eq('id',tournament.id)
+            .then(({error})=>{if(error)throw error;clubTournamentStatus='idle';clubLoadTournaments();})
+            .catch(error=>alert('Impossible de terminer le tournoi : '+(error.message||'erreur')));
+        }
+        break;
+      }
+      const fixtures=[];
+      for(let i=0;i<winners.length;i+=2) {
+        const p1=winners[i],p2=winners[i+1]||'BYE',bye=p2==='BYE';
+        fixtures.push({tournament_id:tournament.id,created_by:clubTournamentUserId,round_number:round+1,match_number:fixtures.length+1,player1:p1,player2:p2,score1:0,score2:0,status:bye?'completed':'planned',winner:bye?p1:''});
+      }
+      const client=window.DartScoreAuth?.getClient?.();
+      if(!client || !clubTournamentUserId) {alert('Connecte-toi pour continuer le tournoi.');break;}
+      b.disabled=true;
+      client.from('club_tournament_matches').insert(fixtures)
+        .then(({error})=>{if(error)throw error;clubTournamentStatus='idle';clubLoadTournaments();})
+        .catch(error=>{alert('Impossible de générer le tour suivant : '+(error.message||'erreur'));b.disabled=false;});
       break;
     }
     case 'tournament-refresh': clubTournamentStatus='idle'; clubLoadTournaments(); break;
