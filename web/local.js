@@ -239,6 +239,7 @@ function afterLocalTurn(g,before) {
           state.message = 'Partie terminée, sauvegarde en ligne impossible : ' + result.error;
           render();
         } else if (result?.saved) {
+          window.DartScoreRefreshCloudStats?.();
           state.message = 'Partie sauvegardée dans ton compte.';
           render();
         }
