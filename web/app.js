@@ -245,7 +245,7 @@ document.addEventListener('submit',event=>{
     const name=String(data.get('name')||'').trim().slice(0,60);
     const date=String(data.get('date')||'');
     const format=String(data.get('format')||'Amical');
-    const players=[...new Set(String(data.get('players')||'').split(/[\\n,;]+/).map(x=>x.trim()).filter(Boolean).map(x=>x.slice(0,30)))].slice(0,64);
+    const players=[...new Set(String(data.get('players')||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean).map(x=>x.slice(0,30)))].slice(0,64);
     if(!name || !date || !players.length) {alert('Indique le nom, la date et au moins un joueur.');return;}
     const client=window.DartScoreAuth?.getClient?.();
     const user=window.DartScoreAuth?.getUser?.();
