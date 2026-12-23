@@ -240,6 +240,19 @@ document.addEventListener('submit',event=>{
       profiles[key]={nickname:String(f.get('nickname')||'').trim().slice(0,30),bio:String(f.get('bio')||'').trim().slice(0,240),photo:photo.startsWith('data:image/jpeg;base64,')||photo.startsWith('data:image/png;base64,')||photo.startsWith('data:image/webp;base64,')?photo.slice(0,350000):''};
       try{localStorage.setItem('dartClubPlayerProfiles',JSON.stringify(profiles));}catch(_){alert('Espace de stockage insuffisant pour enregistrer la photo.');}render();}
   }
+  if(event.target.id==='club-match-score-form') {
+    const form=event.target, data=new FormData(form), id=form.dataset.match;
+    const score1=Number(data.get('score1')), score2=Number(data.get('score2'));
+    if(!Number.isInteger(score1)||!Number.isInteger(score2)||score1<0||score2<0||score1>999||score2>999) {alert('Entre deux scores valides entre 0 et 999.');return;}
+    const match=clubTournamentMatches.find(x=>x.id===id);
+    const client=window.DartScoreAuth?.getClient?.();
+    if(!client||!match) {alert('Match introuvable ou connexion expirée.');return;}
+    const winner=score1>score2?match.player1:score2>score1?match.player2:'Égalité';
+    const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
+    client.from('club_tournament_matches').update({score1,score2,status:'completed',winner}).eq('id',id)
+      .then(({error})=>{if(error)throw error;clubTournamentStatus='idle';clubLoadTournaments();})
+      .catch(error=>{alert('Impossible d’enregistrer le score : '+(error.message||'erreur'));if(button)button.disabled=false;});
+  }
   if(event.target.id==='club-tournament-form') {
     const form=event.target, data=new FormData(form);
     const name=String(data.get('name')||'').trim().slice(0,60);
@@ -300,6 +313,23 @@ document.addEventListener('click',async event=>{
     case 'leaderboard-refresh': clubCloudLeaderboardStatus='idle'; clubLoadCloudLeaderboard(); break;
     case 'clubspace-refresh': clubCloudLeaderboardStatus='idle'; clubLoadCloudLeaderboard(); break;
     case 'player-detail': clubSelectedPlayer=b.dataset.player||''; state.page='playerdetail'; render(); break;
+    case 'tournament-generate': {
+      const tournament=clubTournaments.find(t=>t.id===b.dataset.id);
+      if(!tournament) break;
+      const players=[...new Set((tournament.players||[]).map(x=>String(x).trim()).filter(Boolean))];
+      if(players.length<2) {alert('Il faut au moins deux joueurs pour générer les matchs.');break;}
+      if(clubTournamentMatches.some(m=>m.tournament_id===tournament.id)) {alert('Les matchs de ce tournoi sont déjà générés.');break;}
+      const client=window.DartScoreAuth?.getClient?.();
+      if(!client||!clubTournamentUserId) {alert('Connecte-toi pour générer les matchs.');break;}
+      const fixtures=[];
+      for(let i=0;i<players.length;i++) for(let j=i+1;j<players.length;j++)
+        fixtures.push({tournament_id:tournament.id,created_by:clubTournamentUserId,round_number:1,match_number:fixtures.length+1,player1:players[i],player2:players[j],score1:0,score2:0,status:'planned',winner:''});
+      b.disabled=true;
+      client.from('club_tournament_matches').insert(fixtures)
+        .then(({error})=>{if(error)throw error;clubTournamentStatus='idle';clubLoadTournaments();})
+        .catch(error=>{alert('Impossible de générer les matchs : '+(error.message||'erreur'));b.disabled=false;});
+      break;
+    }
     case 'tournament-refresh': clubTournamentStatus='idle'; clubLoadTournaments(); break;
     case 'tournament-status': {
       const client=window.DartScoreAuth?.getClient?.(), id=b.dataset.id, status=b.dataset.status;
