@@ -339,29 +339,32 @@ document.addEventListener('click',async event=>{
     }
     case 'tournament-next-round': {
       const tournament=clubTournaments.find(t=>t.id===b.dataset.id);
-      if(!tournament || tournament.format!=='Élimination directe') break;
+      if(!tournament || tournament.format!=='Élimination directe') {alert('Tournoi introuvable. Actualise la page.');break;}
       const all=clubTournamentMatches.filter(m=>m.tournament_id===tournament.id);
       const round=Math.max(...all.map(m=>Number(m.round_number)||1));
       const current=all.filter(m=>Number(m.round_number)===round);
       if(!current.length || current.some(m=>m.status!=='completed')) {alert('Termine tous les matchs du tour en cours.');break;}
-      const winners=current.map(m=>String(m.winner||'').trim()).filter(w=>w && w!=='Égalité');
-      if(winners.length<2) {
-        if(winners.length===1) {
-          const client=window.DartScoreAuth?.getClient?.();
-          if(client) client.from('club_tournaments').update({status:'completed',winner:winners[0]}).eq('id',tournament.id)
-            .then(({error})=>{if(error)throw error;clubTournamentStatus='idle';clubLoadTournaments();})
-            .catch(error=>alert('Impossible de terminer le tournoi : '+(error.message||'erreur')));
-        }
+      const winners=[...new Set(current.map(m=>String(m.winner||'').trim()).filter(w=>w && w!=='Égalité'))];
+      const client=window.DartScoreAuth?.getClient?.();
+      if(!client) {alert('Connexion expirée. Reconnecte-toi puis actualise le tournoi.');break;}
+      b.disabled=true;
+      if(winners.length===1) {
+        client.from('club_tournaments').update({status:'completed',winner:winners[0]}).eq('id',tournament.id).select('id,status,winner')
+          .then(({data,error})=>{
+            if(error) throw error;
+            if(!data || !data.length) throw new Error('Aucun tournoi modifié. Vérifie les droits Supabase.');
+            clubTournamentStatus='idle'; clubLoadTournaments();
+          })
+          .catch(error=>{alert('Impossible de terminer le tournoi : '+(error.message||'erreur'));b.disabled=false;});
         break;
       }
+      if(winners.length<2) {alert('Aucun vainqueur valide trouvé dans le dernier tour.');b.disabled=false;break;}
+      if(!clubTournamentUserId) {alert('Identifiant du créateur introuvable. Actualise le tournoi.');b.disabled=false;break;}
       const fixtures=[];
       for(let i=0;i<winners.length;i+=2) {
         const p1=winners[i],p2=winners[i+1]||'BYE',bye=p2==='BYE';
         fixtures.push({tournament_id:tournament.id,created_by:clubTournamentUserId,round_number:round+1,match_number:fixtures.length+1,player1:p1,player2:p2,score1:0,score2:0,status:bye?'completed':'planned',winner:bye?p1:''});
       }
-      const client=window.DartScoreAuth?.getClient?.();
-      if(!client || !clubTournamentUserId) {alert('Connecte-toi pour continuer le tournoi.');break;}
-      b.disabled=true;
       client.from('club_tournament_matches').insert(fixtures)
         .then(({error})=>{if(error)throw error;clubTournamentStatus='idle';clubLoadTournaments();})
         .catch(error=>{alert('Impossible de générer le tour suivant : '+(error.message||'erreur'));b.disabled=false;});
