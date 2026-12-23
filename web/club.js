@@ -312,6 +312,30 @@ function clubClubSpace() {
     '<p class="space-bottom"><button class="secondary" data-nav="clubplayers">Voir tous les joueurs</button> <button class="secondary" data-nav="leaderboard">Voir le classement complet</button> <button class="secondary" data-action="clubspace-refresh">Actualiser</button></p>'+
     '<p class="muted" style="font-size:12px">Cette première version est en consultation uniquement : elle affiche les parties sauvegardées par ton compte. La gestion des membres et des tournois nécessitera ensuite des droits administrateur de club.</p>';
 }
+
+let clubSelectedPlayer='';
+function clubPlayerDetail() {
+  const name=clubSelectedPlayer;
+  if(!name) return '<button class="secondary" data-nav="clubplayers">Retour aux joueurs</button>';
+  const rows=[];
+  let games=0,wins=0,darts=0,points=0;
+  for(const match of clubCloudMatches) {
+    const p=(match.match_players||[]).find(x=>String(x.player_name||'').trim()===name);
+    if(!p) continue;
+    games++;
+    if(p.is_winner) wins++;
+    const thrown=Number(p.darts_thrown||0), avg=Number(p.three_dart_average||0);
+    if(thrown>0 && Number.isFinite(avg)) {darts+=thrown; points+=avg*thrown/3;}
+    rows.push({date:match.completed_at,average:avg,darts:thrown,winner:!!p.is_winner});
+  }
+  const average=darts?3*points/darts:0;
+  const recent=rows.slice(0,10).map(m=>'<div class="history-item"><div><b>'+new Date(m.date).toLocaleDateString('fr-FR')+'</b><p class="muted">'+m.darts+' fléchette(s)</p></div><div style="text-align:right"><b>'+m.average.toFixed(2)+'</b><p class="muted">'+(m.winner?'Victoire':'Partie jouée')+'</p></div></div>').join('');
+  return title('ESPACE CLUB','Fiche joueur',esc(name))+
+    '<section class="panel"><div class="stat-grid">'+
+    [['Parties',games],['Victoires',wins],['Taux de victoire',games?(100*wins/games).toFixed(0)+' %':'—'],['Moyenne sur 3',darts?average.toFixed(2):'—'],['Fléchettes',darts]].map(([label,value])=>'<div class="stat"><strong>'+value+'</strong><span>'+label+'</span></div>').join('')+
+    '</div></section><div class="section-head"><h2>Dernières parties</h2></div><section class="panel">'+(recent||'<p class="muted">Aucune partie détaillée.</p>')+'</section>'+
+    '<button class="secondary" data-nav="clubplayers">Retour à la liste</button>';
+}
 function clubPlayersPage() {
   if(clubCloudLeaderboardStatus==='idle') {
     setTimeout(clubLoadCloudLeaderboard,0);
@@ -332,7 +356,7 @@ function clubPlayersPage() {
     '<section class="panel"><div class="stat"><strong>'+players.length+'</strong><span>Joueurs trouvés</span></div></section>'+
     '<section class="panel">'+(players.length?players.map(p=>
       '<div class="history-item"><div><b>'+esc(p.name)+'</b><p class="muted">'+p.games+' partie(s) · '+p.darts+' fléchette(s)</p></div>'+
-      '<div style="text-align:right"><b>'+p.wins+' victoire(s)</b><p class="muted">Moyenne '+p.average.toFixed(2)+'</p></div></div>').join(''):
+      '<div style="text-align:right"><b>'+p.wins+' victoire(s)</b><p class="muted">Moyenne '+p.average.toFixed(2)+'</p><button class="secondary small" data-action="player-detail" data-player="'+esc(p.name)+'">Voir la fiche</button></div></div>').join(''):
       '<p class="muted">Aucun joueur trouvé. Les joueurs apparaîtront après une partie terminée et sauvegardée.</p>')+'</section>'+
     '<p class="muted" style="font-size:12px">Cette liste est calculée à partir des parties accessibles dans ton compte. Ce n’est pas encore un registre officiel des membres du club.</p>'+
     '<button class="secondary" data-nav="clubspace">Retour à l’espace club</button> <button class="secondary" data-action="clubspace-refresh">Actualiser</button>';
