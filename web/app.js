@@ -349,13 +349,26 @@ document.addEventListener('click',async event=>{
       if(!client) {alert('Connexion expirée. Reconnecte-toi puis actualise le tournoi.');break;}
       b.disabled=true;
       if(winners.length===1) {
+        let finished=false;
+        const timeout=setTimeout(()=>{
+          if(finished) return;
+          finished=true;
+          alert('La sauvegarde ne répond pas. Vérifie ta connexion internet puis réessaie.');
+          b.disabled=false;
+        },12000);
         client.from('club_tournaments').update({status:'completed',winner:winners[0]}).eq('id',tournament.id).select('id,status,winner')
           .then(({data,error})=>{
+            if(finished) return;
+            finished=true; clearTimeout(timeout);
             if(error) throw error;
             if(!data || !data.length) throw new Error('Aucun tournoi modifié. Vérifie les droits Supabase.');
             clubTournamentStatus='idle'; clubLoadTournaments();
           })
-          .catch(error=>{alert('Impossible de terminer le tournoi : '+(error.message||'erreur'));b.disabled=false;});
+          .catch(error=>{
+            clearTimeout(timeout);
+            alert('Impossible de terminer le tournoi : '+(error.message||'erreur'));
+            b.disabled=false;
+          });
         break;
       }
       if(winners.length<2) {alert('Aucun vainqueur valide trouvé dans le dernier tour.');b.disabled=false;break;}
