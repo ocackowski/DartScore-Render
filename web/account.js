@@ -31,6 +31,17 @@
   // Always make the button responsive, even if a remote dependency failed to load.
   if (!config || !supabaseLib?.createClient) {
     content.innerHTML = '<p>Le service de compte ne s’est pas chargé correctement. Vérifie ta connexion Internet puis actualise la page. Si le problème persiste, contacte-nous.</p>';
+  button.addEventListener('click', () => {
+      showMessage('Configuration Supabase ou bibliothèque de connexion indisponible.', true);
+      if (!dialog.open) dialog.showModal();
+    });
+    console.error('DartScore: Supabase configuration or library is missing.', {
+      configLoaded: Boolean(config),
+      libraryLoaded: Boolean(supabaseLib)
+    });
+    return;
+  }
+
     dialog.addEventListener('change', event => {
     if (event.target.id !== 'account-profile-photo') return;
     const file = event.target.files?.[0];
@@ -59,17 +70,6 @@
     reader.onerror = () => showMessage('Impossible de charger cette photo.', true);
     reader.readAsDataURL(file);
   });
-
-  button.addEventListener('click', () => {
-      showMessage('Configuration Supabase ou bibliothèque de connexion indisponible.', true);
-      if (!dialog.open) dialog.showModal();
-    });
-    console.error('DartScore: Supabase configuration or library is missing.', {
-      configLoaded: Boolean(config),
-      libraryLoaded: Boolean(supabaseLib)
-    });
-    return;
-  }
 
   const client = supabaseLib.createClient(config.url, config.publishableKey);
   let currentUser = null;
