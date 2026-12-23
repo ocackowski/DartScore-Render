@@ -78,6 +78,7 @@ function home() {
       ['Le grand classique','Une partie rapide','Ferme les secteurs'][i]+'</p></button>').join('')+'</section>'+
     '<section class="panel feature"><div><div class="eyebrow">BIBLIOTHÈQUE</div><h3>Jeux et entraînements</h3><p class="muted">Modes supplémentaires, bot et voix.</p></div>'+
     '<button class="primary" data-nav="library">Explorer</button></section>'+
+    '<section class="panel feature"><div><div class="eyebrow">TOURNOIS</div><h3>Organiser une compétition</h3><p class="muted">Créer un tournoi et inscrire les joueurs.</p></div><button class="primary" data-nav="tournaments">Ouvrir</button></section>'+
     '<section class="panel feature"><div><div class="eyebrow">MULTIJOUEUR</div><h3>Jouer avec un ami</h3><p class="muted">Crée un salon et partage le code.</p></div>'+
     '<button class="secondary" data-nav="online">En ligne</button></section>';
 }
@@ -138,7 +139,7 @@ function gamePage() {
 }
 function render() {
   app.innerHTML=state.page==='home'?home():state.page==='setup'?setup():state.page==='history'?historyPage():
-    state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='stats'?clubStats():state.page==='leaderboard'?clubLeaderboard():state.page==='clubspace'?clubClubSpace():state.page==='clubplayers'?clubPlayersPage():state.page==='playerdetail'?clubPlayerDetail():
+    state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='stats'?clubStats():state.page==='leaderboard'?clubLeaderboard():state.page==='clubspace'?clubClubSpace():state.page==='clubplayers'?clubPlayersPage():state.page==='playerdetail'?clubPlayerDetail():state.page==='tournaments'?clubTournamentPage():
     state.page==='profile'?footballProfilePage():gamePage();
   document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',
     b.dataset.nav===(state.page==='game'?(state.online?'online':'home'):state.page)));
@@ -239,6 +240,21 @@ document.addEventListener('submit',event=>{
       profiles[key]={nickname:String(f.get('nickname')||'').trim().slice(0,30),bio:String(f.get('bio')||'').trim().slice(0,240),photo:photo.startsWith('data:image/jpeg;base64,')||photo.startsWith('data:image/png;base64,')||photo.startsWith('data:image/webp;base64,')?photo.slice(0,350000):''};
       try{localStorage.setItem('dartClubPlayerProfiles',JSON.stringify(profiles));}catch(_){alert('Espace de stockage insuffisant pour enregistrer la photo.');}render();}
   }
+  if(event.target.id==='club-tournament-form') {
+    const form=event.target, data=new FormData(form);
+    const name=String(data.get('name')||'').trim().slice(0,60);
+    const date=String(data.get('date')||'');
+    const format=String(data.get('format')||'Amical');
+    const players=[...new Set(String(data.get('players')||'').split(/[\\n,;]+/).map(x=>x.trim()).filter(Boolean).map(x=>x.slice(0,30)))].slice(0,64);
+    if(!name || !date || !players.length) {alert('Indique le nom, la date et au moins un joueur.');return;}
+    const client=window.DartScoreAuth?.getClient?.();
+    const user=window.DartScoreAuth?.getUser?.();
+    if(!client || !user) {alert('Connecte-toi pour créer un tournoi.');return;}
+    const submit=form.querySelector('button[type="submit"]'); if(submit) submit.disabled=true;
+    client.from('club_tournaments').insert({created_by:user.id,name,tournament_date:date,format,players,status:'planned'})
+      .then(({error})=>{if(error) throw error; clubTournamentStatus='idle'; clubLoadTournaments();})
+      .catch(error=>{alert('Impossible de créer le tournoi : '+(error.message||'erreur'));if(submit)submit.disabled=false;});
+  }
   if(event.target.id==='football-profile') {
     const f=new FormData(event.target);
     const custom={name:String(f.get('customName')||'').trim().slice(0,50),a:f.get('customA'),b:f.get('customB')};
@@ -284,6 +300,17 @@ document.addEventListener('click',async event=>{
     case 'leaderboard-refresh': clubCloudLeaderboardStatus='idle'; clubLoadCloudLeaderboard(); break;
     case 'clubspace-refresh': clubCloudLeaderboardStatus='idle'; clubLoadCloudLeaderboard(); break;
     case 'player-detail': clubSelectedPlayer=b.dataset.player||''; state.page='playerdetail'; render(); break;
+    case 'tournament-refresh': clubTournamentStatus='idle'; clubLoadTournaments(); break;
+    case 'tournament-status': {
+      const client=window.DartScoreAuth?.getClient?.(), id=b.dataset.id, status=b.dataset.status;
+      if(client && id && ['in_progress','completed'].includes(status)) {
+        b.disabled=true;
+        client.from('club_tournaments').update({status}).eq('id',id)
+          .then(({error})=>{if(error) throw error;clubTournamentStatus='idle';clubLoadTournaments();})
+          .catch(error=>alert('Impossible de modifier le tournoi : '+(error.message||'erreur')));
+      }
+      break;
+    }
     case 'leaderboard-wins': clubLeaderboardSort='wins'; render(); break;
     case 'leaderboard-average': clubLeaderboardSort='average'; render(); break;
     case 'leave': if (leave()) render(); break;
