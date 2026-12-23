@@ -237,6 +237,7 @@ document.addEventListener('submit',event=>{
     const custom={name:String(f.get('customName')||'').trim().slice(0,50),a:f.get('customA'),b:f.get('customB')};
     if(f.get('club')==='custom' && !custom.name) {alert('Indique le nom de ton club.'); return;}
     clubProfile={name:String(f.get('name')||'').trim().slice(0,30),
+      bio:String(f.get('bio')||'').trim().slice(0,240),
       club:f.get('club')==='custom'?'custom':footballClub(f.get('club'))?f.get('club'):'',
       custom:f.get('club')==='custom'?custom:clubProfile.custom,
       photo:(/^https:\/\//i.test(String(f.get('photo')||'').trim())||/^data:image\/(jpeg|png|webp);base64,/i.test(String(f.get('photo')||'')))?String(f.get('photo')).slice(0,350000):''};
