@@ -309,8 +309,33 @@ function clubClubSpace() {
       '<div class="history-item"><div><b>'+(i+1)+'. '+esc(p.name)+'</b><p class="muted">'+p.games+' partie(s) · '+p.rate.toFixed(0)+' % de victoires</p></div>'+
       '<b>'+p.wins+' victoire(s)</b></div>').join(''):'<p class="muted">Aucun joueur enregistré pour le moment.</p>')+
     '</section>'+
-    '<p class="space-bottom"><button class="secondary" data-nav="leaderboard">Voir le classement complet</button> <button class="secondary" data-action="clubspace-refresh">Actualiser</button></p>'+
+    '<p class="space-bottom"><button class="secondary" data-nav="clubplayers">Voir tous les joueurs</button> <button class="secondary" data-nav="leaderboard">Voir le classement complet</button> <button class="secondary" data-action="clubspace-refresh">Actualiser</button></p>'+
     '<p class="muted" style="font-size:12px">Cette première version est en consultation uniquement : elle affiche les parties sauvegardées par ton compte. La gestion des membres et des tournois nécessitera ensuite des droits administrateur de club.</p>';
+}
+function clubPlayersPage() {
+  if(clubCloudLeaderboardStatus==='idle') {
+    setTimeout(clubLoadCloudLeaderboard,0);
+    return title('ESPACE CLUB','Joueurs','Chargement des joueurs…')+
+      '<section class="panel"><p class="muted">Chargement des données…</p></section>';
+  }
+  if(clubCloudLeaderboardStatus==='loading')
+    return title('ESPACE CLUB','Joueurs','Chargement des joueurs…')+
+      '<section class="panel"><p class="muted">Chargement des données…</p></section>';
+  if(clubCloudLeaderboardStatus==='login')
+    return title('ESPACE CLUB','Joueurs','Connecte-toi pour consulter les joueurs de tes parties.')+
+      '<section class="panel"><p class="muted">Ouvre « Connexion » en haut de l’écran, puis reviens ici.</p></section>';
+  if(clubCloudLeaderboardStatus==='error')
+    return title('ESPACE CLUB','Joueurs','Impossible de récupérer les joueurs.')+
+      '<section class="panel"><p class="muted">'+esc(clubCloudLeaderboardError)+'</p><button class="secondary" data-action="clubspace-refresh">Réessayer</button></section>';
+  const players=[...(clubCloudLeaderboard||[])].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  return title('ESPACE CLUB','Joueurs','Joueurs repérés dans les parties sauvegardées de ton compte.')+
+    '<section class="panel"><div class="stat"><strong>'+players.length+'</strong><span>Joueurs trouvés</span></div></section>'+
+    '<section class="panel">'+(players.length?players.map(p=>
+      '<div class="history-item"><div><b>'+esc(p.name)+'</b><p class="muted">'+p.games+' partie(s) · '+p.darts+' fléchette(s)</p></div>'+
+      '<div style="text-align:right"><b>'+p.wins+' victoire(s)</b><p class="muted">Moyenne '+p.average.toFixed(2)+'</p></div></div>').join(''):
+      '<p class="muted">Aucun joueur trouvé. Les joueurs apparaîtront après une partie terminée et sauvegardée.</p>')+'</section>'+
+    '<p class="muted" style="font-size:12px">Cette liste est calculée à partir des parties accessibles dans ton compte. Ce n’est pas encore un registre officiel des membres du club.</p>'+
+    '<button class="secondary" data-nav="clubspace">Retour à l’espace club</button> <button class="secondary" data-action="clubspace-refresh">Actualiser</button>';
 }
 function clubLeaderboard() {
   if(clubCloudLeaderboardStatus==='idle') {
