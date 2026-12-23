@@ -250,8 +250,25 @@ document.addEventListener('submit',event=>{
     const winner=score1>score2?match.player1:score2>score1?match.player2:'Égalité';
     const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
     client.from('club_tournament_matches').update({score1,score2,status:'completed',winner}).eq('id',id)
-      .then(({error})=>{if(error)throw error;clubTournamentStatus='idle';clubLoadTournaments();})
-      .catch(error=>{alert('Impossible d’enregistrer le score : '+(error.message||'erreur'));if(button)button.disabled=false;});
+      .then(async({error})=>{
+        if(error) throw error;
+        if(match.player2!=='BYE') {
+          const {data:allMatches,error:loadError}=await client.from('club_tournament_matches')
+            .select('round_number,status,winner').eq('tournament_id',match.tournament_id);
+          if(loadError) throw loadError;
+          const latestRound=Math.max(...(allMatches||[]).map(x=>Number(x.round_number)||1));
+          const finalRound=(allMatches||[]).filter(x=>Number(x.round_number)===latestRound);
+          const winners=[...new Set(finalRound.map(x=>String(x.winner||'').trim()).filter(x=>x&&x!=='Égalité'))];
+          if(finalRound.length && finalRound.every(x=>x.status==='completed') && winners.length===1) {
+            const {data:finished,error:finishError}=await client.from('club_tournaments')
+              .update({status:'completed',winner:winners[0]}).eq('id',match.tournament_id).select('id');
+            if(finishError) throw finishError;
+            if(!finished?.length) throw new Error('Le score est enregistré, mais Supabase refuse de clôturer le tournoi.');
+          }
+        }
+        clubTournamentStatus='idle';clubLoadTournaments();
+      })
+      .catch(error=>{alert('Impossible de finaliser le match : '+(error.message||'erreur'));if(button)button.disabled=false;});
   }
   if(event.target.id==='club-tournament-form') {
     const form=event.target, data=new FormData(form);
