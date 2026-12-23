@@ -253,17 +253,24 @@ document.addEventListener('submit',event=>{
       .then(async({error})=>{
         if(error) throw error;
         if(match.player2!=='BYE') {
-          const {data:allMatches,error:loadError}=await client.from('club_tournament_matches')
-            .select('round_number,status,winner').eq('tournament_id',match.tournament_id);
-          if(loadError) throw loadError;
-          const latestRound=Math.max(...(allMatches||[]).map(x=>Number(x.round_number)||1));
-          const finalRound=(allMatches||[]).filter(x=>Number(x.round_number)===latestRound);
-          const winners=[...new Set(finalRound.map(x=>String(x.winner||'').trim()).filter(x=>x&&x!=='Égalité'))];
-          if(finalRound.length && finalRound.every(x=>x.status==='completed') && winners.length===1) {
+          const tournament=clubTournaments.find(t=>t.id===match.tournament_id);
+          let winnerName='';
+          if(tournament?.format==='Élimination directe' && Array.isArray(tournament.players) && tournament.players.length===2) {
+            winnerName=winner;
+          } else {
+            const {data:allMatches,error:loadError}=await client.from('club_tournament_matches')
+              .select('round_number,status,winner').eq('tournament_id',match.tournament_id);
+            if(loadError) throw loadError;
+            const latestRound=Math.max(...(allMatches||[]).map(x=>Number(x.round_number)||1));
+            const finalRound=(allMatches||[]).filter(x=>Number(x.round_number)===latestRound);
+            const winners=[...new Set(finalRound.map(x=>String(x.winner||'').trim()).filter(x=>x&&x!=='Égalité'))];
+            if(finalRound.length && finalRound.every(x=>x.status==='completed') && winners.length===1) winnerName=winners[0];
+          }
+          if(winnerName) {
             const {data:finished,error:finishError}=await client.from('club_tournaments')
-              .update({status:'completed',winner:winners[0]}).eq('id',match.tournament_id).select('id');
+              .update({status:'completed',winner:winnerName}).eq('id',match.tournament_id).select('id,status,winner');
             if(finishError) throw finishError;
-            if(!finished?.length) throw new Error('Le score est enregistré, mais Supabase refuse de clôturer le tournoi.');
+            if(!finished?.length) throw new Error('Le score est enregistré, mais le tournoi n’a pas pu être clôturé.');
           }
         }
         clubTournamentStatus='idle';clubLoadTournaments();
