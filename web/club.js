@@ -330,7 +330,10 @@ function clubPlayerDetail() {
   }
   const average=darts?3*points/darts:0;
   const recent=rows.slice(0,10).map(m=>'<div class="history-item"><div><b>'+new Date(m.date).toLocaleDateString('fr-FR')+'</b><p class="muted">'+m.darts+' fléchette(s)</p></div><div style="text-align:right"><b>'+m.average.toFixed(2)+'</b><p class="muted">'+(m.winner?'Victoire':'Partie jouée')+'</p></div></div>').join('');
-  return title('ESPACE CLUB','Fiche joueur',esc(name))+
+  const profile=typeof clubProfile!=='undefined' && String(clubProfile.name||'').trim().toLocaleLowerCase('fr')===name.trim().toLocaleLowerCase('fr')?clubProfile:null;
+  const profilePhoto=profile?.photo?'<img src="'+esc(profile.photo)+'" alt="Photo de '+esc(name)+'" style="width:88px;height:88px;border-radius:50%;object-fit:cover">':'<div class="football-badge" style="width:88px;height:88px;display:grid;place-items:center;font-size:26px">DS</div>';
+  const profileCard='<section class="panel"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">'+profilePhoto+'<div><h2 style="margin:0">'+esc(profile?.name||name)+'</h2>'+(profile?.bio?'<p class="muted">'+esc(profile.bio)+'</p>':'<p class="muted">'+(profile?'Aucune présentation ajoutée.':'Photo et présentation non renseignées sur cet appareil.')+'</p>')+'</div></div></section>';
+  return title('ESPACE CLUB','Fiche joueur',esc(name))+profileCard+
     '<section class="panel"><div class="stat-grid">'+
     [['Parties',games],['Victoires',wins],['Taux de victoire',games?(100*wins/games).toFixed(0)+' %':'—'],['Moyenne sur 3',darts?average.toFixed(2):'—'],['Fléchettes',darts]].map(([label,value])=>'<div class="stat"><strong>'+value+'</strong><span>'+label+'</span></div>').join('')+
     '</div></section><div class="section-head"><h2>Dernières parties</h2></div><section class="panel">'+(recent||'<p class="muted">Aucune partie détaillée.</p>')+'</section>'+
