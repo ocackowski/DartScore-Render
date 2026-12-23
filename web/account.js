@@ -31,7 +31,36 @@
   // Always make the button responsive, even if a remote dependency failed to load.
   if (!config || !supabaseLib?.createClient) {
     content.innerHTML = '<p>Le service de compte ne s’est pas chargé correctement. Vérifie ta connexion Internet puis actualise la page. Si le problème persiste, contacte-nous.</p>';
-    button.addEventListener('click', () => {
+    dialog.addEventListener('change', event => {
+    if (event.target.id !== 'account-profile-photo') return;
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/') || file.size > 8 * 1024 * 1024) {
+      showMessage('Choisis une image de moins de 8 Mo.', true); event.target.value = ''; return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 512 / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const encoded = canvas.toDataURL('image/jpeg', 0.78);
+        const hidden = content.querySelector('#player-profile-form input[name="photo_data"]');
+        if (hidden) hidden.value = encoded;
+        const preview = content.querySelector('#account-profile-preview');
+        if (preview) preview.innerHTML = '<img src="' + encoded + '" alt="Aperçu" style="width:88px;height:88px;border-radius:50%;object-fit:cover">';
+      };
+      img.onerror = () => showMessage('Impossible de lire cette image.', true);
+      img.src = String(reader.result || '');
+    };
+    reader.onerror = () => showMessage('Impossible de charger cette photo.', true);
+    reader.readAsDataURL(file);
+  });
+
+  button.addEventListener('click', () => {
       showMessage('Configuration Supabase ou bibliothèque de connexion indisponible.', true);
       if (!dialog.open) dialog.showModal();
     });
@@ -45,6 +74,7 @@
   const client = supabaseLib.createClient(config.url, config.publishableKey);
   let currentUser = null;
   let busy = false;
+  let playerProfile = { display_name: '', nickname: '', bio: '', photo_data: '' };
 
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c =>
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -73,6 +103,18 @@
             <button type="button" class="primary" data-account-history>Mes parties sauvegardées</button>
             <button type="button" class="danger" data-account-signout>Se déconnecter</button>
           </div>
+          <form id="player-profile-form" class="form account-player-profile">
+            <h3>Mon profil joueur</h3>
+            <label>Nom affiché<input name="display_name" maxlength="30" required value="${escapeHtml(playerProfile.display_name || currentUser.user_metadata?.display_name || '')}"></label>
+            <label>Pseudo<input name="nickname" maxlength="30" value="${escapeHtml(playerProfile.nickname || '')}" placeholder="Ton pseudo"></label>
+            <label>Présentation<textarea name="bio" maxlength="240" rows="3">${escapeHtml(playerProfile.bio || '')}</textarea></label>
+            <div class="profile-photo-editor"><label>Photo de profil</label><div id="account-profile-preview">${playerProfile.photo_data ? '<img src="' + escapeHtml(playerProfile.photo_data) + '" alt="Photo de profil" style="width:88px;height:88px;border-radius:50%;object-fit:cover">' : '<span class="football-badge">DS</span>'}</div>
+              <input type="hidden" name="photo_data" value="${escapeHtml(playerProfile.photo_data || '')}">
+              <label>Choisir une photo<input id="account-profile-photo" type="file" accept="image/*"></label>
+            </div>
+            <button class="primary" type="submit">Enregistrer mon profil</button>
+            <p class="muted">Ce profil sera visible par les autres joueurs.</p>
+          </form>
           <div id="account-history" class="account-history" aria-live="polite"></div>
         </section>`;
     }
@@ -155,12 +197,60 @@
     }
   }
 
+  async function loadPlayerProfile() {
+    if (!currentUser) return;
+    try {
+      const { data, error } = await client.from('player_profiles')
+        .select('user_id, display_name, nickname, bio, photo_data')
+        .eq('user_id', currentUser.id).maybeSingle();
+      if (error) throw error;
+      playerProfile = data || { display_name: currentUser.user_metadata?.display_name || '', nickname: '', bio: '', photo_data: '' };
+      if (dialog.open) render();
+    } catch (error) {
+      showMessage('Le profil en ligne n’est pas encore configuré. Une mise à jour de la base est nécessaire.', true);
+      console.warn('DartScore profile load:', error?.message);
+    }
+  }
+
+  async function savePlayerProfile(form) {
+    if (!currentUser || busy) return;
+    const data = new FormData(form);
+    const displayName = String(data.get('display_name') || '').trim().slice(0, 30);
+    const nickname = String(data.get('nickname') || '').trim().slice(0, 30);
+    const bio = String(data.get('bio') || '').trim().slice(0, 240);
+    const photoData = String(data.get('photo_data') || '');
+    if (!displayName) { showMessage('Indique ton nom affiché.', true); return; }
+    if (photoData && !/^data:image\/(jpeg|png|webp);base64,/i.test(photoData)) {
+      showMessage('Le format de la photo n’est pas valide.', true); return;
+    }
+    busy = true;
+    form.querySelectorAll('button').forEach(item => item.disabled = true);
+    showMessage('Enregistrement du profil…');
+    try {
+      const { error: authError } = await client.auth.updateUser({ data: { display_name: displayName } });
+      if (authError) throw authError;
+      const row = { user_id: currentUser.id, display_name: displayName, nickname, bio, photo_data: photoData.slice(0, 350000), updated_at: new Date().toISOString() };
+      const { error } = await client.from('player_profiles').upsert(row, { onConflict: 'user_id' });
+      if (error) throw error;
+      playerProfile = row;
+      currentUser = { ...currentUser, user_metadata: { ...(currentUser.user_metadata || {}), display_name: displayName } };
+      render();
+      showMessage('Profil enregistré et partagé avec les autres joueurs.');
+    } catch (error) {
+      showMessage(error?.message || 'Impossible d’enregistrer le profil.', true);
+    } finally {
+      busy = false;
+      form.querySelectorAll('button').forEach(item => item.disabled = false);
+    }
+  }
+
   async function refreshUser() {
     try {
       const { data, error } = await client.auth.getUser();
       if (error) throw error;
       currentUser = data?.user || null;
       render();
+      if (currentUser) await loadPlayerProfile();
     } catch (error) {
       showMessage(error?.message || 'Impossible de vérifier la session.', true);
     }
@@ -194,6 +284,11 @@
   });
 
   dialog.addEventListener('submit', async event => {
+    if (event.target.id === 'player-profile-form') {
+      event.preventDefault();
+      await savePlayerProfile(event.target);
+      return;
+    }
     if (event.target.id !== 'account-form') return;
     event.preventDefault();
     if (busy) return;
@@ -219,6 +314,7 @@
         if (result.session) {
           currentUser = result.user;
           render();
+          await loadPlayerProfile();
           showMessage('Compte créé et connecté. Bienvenue !');
         } else {
           showMessage('Compte créé. Consulte ta boîte e-mail pour confirmer ton adresse, puis connecte-toi.');
@@ -228,6 +324,7 @@
         if (error) throw error;
         currentUser = result.user;
         render();
+        await loadPlayerProfile();
         showMessage('Connexion réussie. Bienvenue !');
       }
     } catch (error) {
