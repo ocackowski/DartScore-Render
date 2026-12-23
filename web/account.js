@@ -53,16 +53,27 @@
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const scale = Math.min(1, 512 / Math.max(img.width, img.height));
+        const scale = Math.min(1, 384 / Math.max(img.width, img.height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(img.width * scale));
         canvas.height = Math.max(1, Math.round(img.height * scale));
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        const encoded = canvas.toDataURL('image/jpeg', 0.78);
+        const context = canvas.getContext('2d');
+        if (!context) { showMessage('Impossible de préparer cette photo.', true); return; }
+        context.drawImage(img, 0, 0, canvas.width, canvas.height);
+        let encoded = '';
+        for (const quality of [0.72, 0.62, 0.52, 0.42, 0.32]) {
+          encoded = canvas.toDataURL('image/jpeg', quality);
+          if (encoded.length <= 280000) break;
+        }
+        if (!encoded || encoded.length > 280000) {
+          showMessage('Cette photo est trop volumineuse. Essaie une autre image.', true);
+          return;
+        }
         const hidden = content.querySelector('#player-profile-form input[name="photo_data"]');
         if (hidden) hidden.value = encoded;
         const preview = content.querySelector('#account-profile-preview');
         if (preview) preview.innerHTML = '<img src="' + encoded + '" alt="Aperçu" style="width:88px;height:88px;border-radius:50%;object-fit:cover">';
+        showMessage('Photo prête. Enregistre ton profil pour la partager.');
       };
       img.onerror = () => showMessage('Impossible de lire cette image.', true);
       img.src = String(reader.result || '');
@@ -229,7 +240,7 @@
     try {
       const { error: authError } = await client.auth.updateUser({ data: { display_name: displayName } });
       if (authError) throw authError;
-      const row = { user_id: currentUser.id, display_name: displayName, nickname, bio, photo_data: photoData.slice(0, 350000), updated_at: new Date().toISOString() };
+      const row = { user_id: currentUser.id, display_name: displayName, nickname, bio, photo_data: photoData, updated_at: new Date().toISOString() };
       const { error } = await client.from('player_profiles').upsert(row, { onConflict: 'user_id' });
       if (error) throw error;
       playerProfile = row;
