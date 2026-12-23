@@ -209,6 +209,7 @@ function clubForget(id) {
 }
 let clubCloudLeaderboard=null;
 let clubCloudMatches=[];
+let clubCloudProfiles={};
 let clubLeaderboardMonth='';
 let clubProgressPlayer='';
 let clubCloudLeaderboardStatus='idle';
@@ -229,6 +230,15 @@ async function clubLoadCloudLeaderboard() {
       .order('completed_at',{ascending:false}).limit(500);
     if(error) throw error;
     clubCloudMatches=data||[];
+    clubCloudProfiles={};
+    try {
+      const {data:profileRows,error:profileError}=await client.from('player_profiles')
+        .select('user_id, display_name, nickname, bio, photo_data');
+      if(!profileError) for(const profile of profileRows||[]) {
+        const key=String(profile.display_name||'').trim().toLocaleLowerCase('fr');
+        if(key) clubCloudProfiles[key]=profile;
+      }
+    } catch(_) {}
     const players=new Map();
     for(const match of clubCloudMatches) {
       for(const player of match.match_players||[]) {
@@ -320,11 +330,10 @@ function clubPlayerDetail(){
  const rows=[];let games=0,wins=0,darts=0,points=0;
  for(const match of clubCloudMatches){const p=(match.match_players||[]).find(x=>String(x.player_name||'').trim()===name);if(!p)continue;games++;if(p.is_winner)wins++;const thrown=Number(p.darts_thrown||0),avg=Number(p.three_dart_average||0);if(thrown>0&&Number.isFinite(avg)){darts+=thrown;points+=avg*thrown/3;}rows.push({date:match.completed_at,average:avg,darts:thrown,winner:!!p.is_winner});}
  const average=darts?3*points/darts:0,recent=rows.slice(0,10).map(m=>'<div class="history-item"><div><b>'+new Date(m.date).toLocaleDateString('fr-FR')+'</b><p class="muted">'+m.darts+' fléchette(s)</p></div><div style="text-align:right"><b>'+m.average.toFixed(2)+'</b><p class="muted">'+(m.winner?'Victoire':'Partie jouée')+'</p></div></div>').join('');
- const profiles=clubPlayerProfiles(),profile=profiles[name.trim().toLocaleLowerCase('fr')]||{};
- const photo=profile.photo?'<img src="'+esc(profile.photo)+'" alt="Photo de '+esc(name)+'" style="width:88px;height:88px;border-radius:50%;object-fit:cover">':'<div class="football-badge" style="width:88px;height:88px;display:grid;place-items:center;font-size:26px">DS</div>';
- return title('ESPACE CLUB','Fiche joueur',esc(name))+'<section class="panel"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">'+photo+'<div><h2 style="margin:0">'+esc(profile.nickname||name)+'</h2>'+(profile.bio?'<p class="muted">'+esc(profile.bio)+'</p>':'<p class="muted">Ajoute une photo et une présentation pour ce joueur.</p>')+'</div></div></section>'+
- '<form class="panel form" id="club-player-profile-form" data-player="'+esc(name)+'"><h3>Profil de ce joueur</h3><label>Pseudo<input name="nickname" maxlength="30" value="'+esc(profile.nickname||'')+'" placeholder="'+esc(name)+'"></label><label>Présentation personnelle<textarea name="bio" maxlength="240" rows="3" placeholder="Quelques mots sur ce joueur…">'+esc(profile.bio||'')+'</textarea></label><div class="profile-photo-editor"><label>Photo de profil</label><div id="club-player-photo-preview">'+photo+'</div><input type="hidden" name="photo" value="'+esc(profile.photo||'')+'"><label>Choisir une photo depuis ton appareil<input id="club-player-photo-file" type="file" accept="image/*"></label><p class="muted">Photo enregistrée sur cet appareil.</p></div><button class="primary" type="submit">Enregistrer le profil</button></form>'+
- '<section class="panel"><div class="stat-grid">'+[['Parties',games],['Victoires',wins],['Taux de victoire',games?(100*wins/games).toFixed(0)+' %':'—'],['Moyenne sur 3',darts?average.toFixed(2):'—'],['Fléchettes',darts]].map(([label,value])=>'<div class="stat"><strong>'+value+'</strong><span>'+label+'</span></div>').join('')+'</div></section><div class="section-head"><h2>Dernières parties</h2></div><section class="panel">'+(recent||'<p class="muted">Aucune partie détaillée.</p>')+'</section><button class="secondary" data-nav="clubplayers">Retour à la liste</button>';
+ const profile=clubCloudProfiles[name.trim().toLocaleLowerCase('fr')]||{};
+ const photo=profile.photo_data?'<img src="'+esc(profile.photo_data)+'" alt="Photo de '+esc(name)+'" style="width:88px;height:88px;border-radius:50%;object-fit:cover">':'<div class="football-badge" style="width:88px;height:88px;display:grid;place-items:center;font-size:26px">DS</div>';
+ return title('ESPACE CLUB','Fiche joueur',esc(name))+'<section class="panel"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">'+photo+'<div><h2 style="margin:0">'+esc(profile.nickname||profile.display_name||name)+'</h2>'+(profile.bio?'<p class="muted">'+esc(profile.bio)+'</p>':'<p class="muted">Ce joueur n’a pas encore complété son profil.</p>')+'</div></div></section>'+
+ '<section class="panel"><div class="stat-grid">'+[['Parties',games],['Victoires',wins],['Taux de victoire',games?(100*wins/games).toFixed(0)+' %':'—'],['Moyenne sur 3',darts?average.toFixed(2):'—'],['Fléchettes',darts]].map(([label,value])=>'<div class="stat"><strong>'+value+'</strong><span>'+label+'</span></div>').join('')+'</div></section><div class="section-head"><h2>Dernières parties</h2></div><section class="panel">'+(recent||'<p class="muted">Aucune partie détaillée.</p>')+'</section><p class="muted">Pour modifier ton profil, ouvre « Mon compte » en haut de l’écran.</p><button class="secondary" data-nav="clubplayers">Retour à la liste</button>';
 }
 function clubPlayersPage() {
   if(clubCloudLeaderboardStatus==='idle') {
