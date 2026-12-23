@@ -238,7 +238,8 @@ document.addEventListener('submit',event=>{
     if(f.get('club')==='custom' && !custom.name) {alert('Indique le nom de ton club.'); return;}
     clubProfile={name:String(f.get('name')||'').trim().slice(0,30),
       club:f.get('club')==='custom'?'custom':footballClub(f.get('club'))?f.get('club'):'',
-      custom:f.get('club')==='custom'?custom:clubProfile.custom};
+      custom:f.get('club')==='custom'?custom:clubProfile.custom,
+      photo:/^https:\/\//i.test(String(f.get('photo')||'').trim())?String(f.get('photo')).trim().slice(0,500):''};
     try {localStorage.setItem('dartFootballProfile',JSON.stringify(clubProfile));} catch (_) {}
     state.page='home'; render();
   }
