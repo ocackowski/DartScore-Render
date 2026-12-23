@@ -338,26 +338,42 @@ function clubPlayerDetail(){
 function clubPlayersPage() {
   if(clubCloudLeaderboardStatus==='idle') {
     setTimeout(clubLoadCloudLeaderboard,0);
-    return title('ESPACE CLUB','Joueurs','Chargement des joueurs…')+
+    return title('ESPACE CLUB','Joueurs','Chargement des profils…')+
       '<section class="panel"><p class="muted">Chargement des données…</p></section>';
   }
   if(clubCloudLeaderboardStatus==='loading')
-    return title('ESPACE CLUB','Joueurs','Chargement des joueurs…')+
+    return title('ESPACE CLUB','Joueurs','Chargement des profils…')+
       '<section class="panel"><p class="muted">Chargement des données…</p></section>';
   if(clubCloudLeaderboardStatus==='login')
-    return title('ESPACE CLUB','Joueurs','Connecte-toi pour consulter les joueurs de tes parties.')+
+    return title('ESPACE CLUB','Joueurs','Connecte-toi pour consulter les profils.')+
       '<section class="panel"><p class="muted">Ouvre « Connexion » en haut de l’écran, puis reviens ici.</p></section>';
   if(clubCloudLeaderboardStatus==='error')
-    return title('ESPACE CLUB','Joueurs','Impossible de récupérer les joueurs.')+
+    return title('ESPACE CLUB','Joueurs','Impossible de récupérer les profils.')+
       '<section class="panel"><p class="muted">'+esc(clubCloudLeaderboardError)+'</p><button class="secondary" data-action="clubspace-refresh">Réessayer</button></section>';
-  const players=[...(clubCloudLeaderboard||[])].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
-  return title('ESPACE CLUB','Joueurs','Joueurs repérés dans les parties sauvegardées de ton compte.')+
-    '<section class="panel"><div class="stat"><strong>'+players.length+'</strong><span>Joueurs trouvés</span></div></section>'+
-    '<section class="panel">'+(players.length?players.map(p=>
-      '<div class="history-item"><div><b>'+esc(p.name)+'</b><p class="muted">'+p.games+' partie(s) · '+p.darts+' fléchette(s)</p></div>'+
-      '<div style="text-align:right"><b>'+p.wins+' victoire(s)</b><p class="muted">Moyenne '+p.average.toFixed(2)+'</p><button class="secondary small" data-action="player-detail" data-player="'+esc(p.name)+'">Voir la fiche</button></div></div>').join(''):
-      '<p class="muted">Aucun joueur trouvé. Les joueurs apparaîtront après une partie terminée et sauvegardée.</p>')+'</section>'+
-    '<p class="muted" style="font-size:12px">Cette liste est calculée à partir des parties accessibles dans ton compte. Ce n’est pas encore un registre officiel des membres du club.</p>'+
+  const byName=new Map();
+  for(const p of clubCloudLeaderboard||[]) byName.set(p.name.trim().toLocaleLowerCase('fr'),{...p});
+  for(const profile of Object.values(clubCloudProfiles||{})) {
+    const key=String(profile.display_name||'').trim().toLocaleLowerCase('fr');
+    if(!key) continue;
+    const existing=byName.get(key)||{name:profile.display_name,games:0,darts:0,wins:0,average:0};
+    existing.profile=profile;
+    byName.set(key,existing);
+  }
+  const players=[...byName.values()].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  return title('ESPACE CLUB','Joueurs','Tous les profils joueurs créés, ainsi que les joueurs de tes parties.')+
+    '<section class="panel"><div class="stat"><strong>'+players.length+'</strong><span>Profils et joueurs trouvés</span></div></section>'+
+    '<section class="panel">'+(players.length?players.map(p=>{
+      const profile=p.profile||clubCloudProfiles[p.name.trim().toLocaleLowerCase('fr')]||{};
+      const photo=profile.photo_data
+        ? '<img src="'+esc(profile.photo_data)+'" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover">'
+        : '<div class="football-badge" style="width:48px;height:48px;border-radius:50%;display:grid;place-items:center">DS</div>';
+      return '<div class="history-item" style="display:flex;align-items:center;gap:12px">'+photo+
+        '<div style="flex:1;min-width:0"><b>'+esc(profile.nickname||profile.display_name||p.name)+'</b>'+
+        '<p class="muted">'+esc(p.name)+(p.games?' · '+p.games+' partie(s)':' · Profil joueur')+'</p></div>'+
+        '<button class="secondary small" data-action="player-detail" data-player="'+esc(p.name)+'">Voir la fiche</button></div>';
+    }).join(''):
+      '<p class="muted">Aucun profil joueur pour le moment. Chaque joueur doit créer son compte et enregistrer son profil.</p>')+'</section>'+
+    '<p class="muted" style="font-size:12px">Les profils sont partagés entre les comptes. Les statistiques apparaissent lorsqu’un joueur participe à des parties enregistrées accessibles à ton compte.</p>'+
     '<button class="secondary" data-nav="clubspace">Retour à l’espace club</button> <button class="secondary" data-action="clubspace-refresh">Actualiser</button>';
 }
 function clubLeaderboard() {
