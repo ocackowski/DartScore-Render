@@ -232,6 +232,13 @@ window.DartScoreNavigate = navigate;
 document.addEventListener('submit',event=>{
   event.preventDefault();
   if (event.target.id==='local-form') startLocal(event.target);
+  if(event.target.id==='club-player-profile-form') {
+    const f=new FormData(event.target),player=String(event.target.dataset.player||'').trim();
+    if(player){const key=player.toLocaleLowerCase('fr');let profiles={};try{profiles=JSON.parse(localStorage.getItem('dartClubPlayerProfiles')||'{}')||{};}catch(_){}
+      const photo=String(f.get('photo')||'');
+      profiles[key]={nickname:String(f.get('nickname')||'').trim().slice(0,30),bio:String(f.get('bio')||'').trim().slice(0,240),photo:photo.startsWith('data:image/jpeg;base64,')||photo.startsWith('data:image/png;base64,')||photo.startsWith('data:image/webp;base64,')?photo.slice(0,350000):''};
+      try{localStorage.setItem('dartClubPlayerProfiles',JSON.stringify(profiles));}catch(_){alert('Espace de stockage insuffisant pour enregistrer la photo.');}render();}
+  }
   if(event.target.id==='football-profile') {
     const f=new FormData(event.target);
     const custom={name:String(f.get('customName')||'').trim().slice(0,50),a:f.get('customA'),b:f.get('customB')};
