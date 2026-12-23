@@ -117,7 +117,7 @@ function footballProfilePage() {
     '<section class="panel feature"><div>'+photo+'<h3>'+esc(clubProfile.name||'Ton pseudo')+'</h3>'+footballLabel(clubProfile.club)+'</div></section>'+
     '<form class="panel form" id="football-profile">'+
     '<label>Ton pseudo<input name="name" maxlength="30" value="'+esc(clubProfile.name)+'" placeholder="Ton pseudo"></label>'+
-    '<div class="profile-photo-editor"><label>Photo de profil</label><div id="profile-photo-preview">'+photo+'</div><input type="hidden" name="photo" value="'+esc(clubProfile.photo)+'"><label class="secondary">Choisir une photo<input id="profile-photo-file" type="file" accept="image/*"></label><p class="muted">Choisis une image depuis ton téléphone ou ton ordinateur.</p></div>'+
+    '<div class="profile-photo-editor"><label>Photo de profil</label><div id="profile-photo-preview">'+photo+'</div><input type="hidden" name="photo" value="'+esc(clubProfile.photo)+'"><label>Choisir une photo depuis ton appareil<input id="profile-photo-file" type="file" accept="image/*"></label><p class="muted">Choisis une image depuis ton téléphone ou ton ordinateur.</p></div>'+
     '<label>Rechercher un club<input type="search" id="football-search" placeholder="Exemple · Lille"></label>'+
     '<label>Club ou équipe<select name="club" id="football-select">'+footballOptions(clubProfile.club,true)+'</select></label>'+
     '<div id="football-custom" class="form" '+(clubProfile.club==='custom'?'':'hidden')+'>'+
