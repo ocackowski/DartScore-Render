@@ -492,3 +492,43 @@ document.addEventListener('change',event=>{
   if(event.target.id==='club-leaderboard-month') {clubLeaderboardMonth=event.target.value; render();}
   if(event.target.id==='club-progress-player') {clubProgressPlayer=event.target.value; render();}
 });
+
+
+// Shared club tournaments (Supabase).
+let clubTournaments=[];
+let clubTournamentStatus='idle';
+let clubTournamentError='';
+async function clubLoadTournaments() {
+  if(clubTournamentStatus==='loading') return;
+  clubTournamentStatus='loading'; render();
+  try {
+    const client=window.DartScoreAuth?.getClient?.();
+    if(!client) {clubTournamentStatus='login'; render(); return;}
+    const {data:userData,error:userError}=await client.auth.getUser();
+    if(userError || !userData?.user) {clubTournamentStatus='login'; render(); return;}
+    const {data,error}=await client.from('club_tournaments')
+      .select('id, name, tournament_date, format, players, status, winner, created_at')
+      .order('tournament_date',{ascending:true}).limit(100);
+    if(error) throw error;
+    clubTournaments=data||[];
+    clubTournamentStatus='ready';
+  } catch(error) {
+    clubTournamentError=String(error?.message||'Erreur de chargement');
+    clubTournamentStatus='error';
+  }
+  render();
+}
+function clubTournamentPage() {
+  if(clubTournamentStatus==='idle') {setTimeout(clubLoadTournaments,0); return title('DART SCORE CLUB','Tournois','Organise des compétitions et retrouve les inscrits.')+'<section class="panel"><p class="muted">Chargement des tournois…</p></section>';}
+  if(clubTournamentStatus==='loading') return title('DART SCORE CLUB','Tournois','Chargement…')+'<section class="panel"><p class="muted">Chargement des tournois…</p></section>';
+  if(clubTournamentStatus==='login') return title('DART SCORE CLUB','Tournois','Connecte-toi pour créer et consulter les compétitions.')+'<section class="panel"><p class="muted">Ouvre « Mon compte » puis reviens ici.</p></section>';
+  const list=clubTournaments.map(t=>{
+    const players=Array.isArray(t.players)?t.players:[];
+    const label=t.status==='completed'?'Terminé':t.status==='in_progress'?'En cours':'À venir';
+    return '<article class="history-item"><div><h3>'+esc(t.name)+'</h3><p class="muted">'+(t.tournament_date?new Date(t.tournament_date+'T12:00:00').toLocaleDateString('fr-FR'):'Date à définir')+' · '+esc(t.format)+'</p><p>'+players.map(esc).join(' · ')+'</p>'+(t.winner?'<p class="muted">Vainqueur : '+esc(t.winner)+'</p>':'')+'</div><div><b>'+label+'</b>'+(t.status!=='completed'?'<button class="secondary small" data-action="tournament-status" data-id="'+esc(t.id)+'" data-status="'+(t.status==='planned'?'in_progress':'completed')+'">'+(t.status==='planned'?'Démarrer':'Terminer')+'</button>':'')+'</div></article>';
+  }).join('');
+  return title('DART SCORE CLUB','Tournois','Crée une compétition et inscris les joueurs.')+
+    (clubTournamentStatus==='error'?'<section class="panel"><p class="muted">'+esc(clubTournamentError)+'</p><button class="secondary" data-action="tournament-refresh">Réessayer</button></section>':'')+
+    '<form class="panel form" id="club-tournament-form"><h2>Créer un tournoi</h2><label>Nom du tournoi<input name="name" maxlength="60" required placeholder="Ex. Tournoi du club"></label><label>Date<input name="date" type="date" required></label><label>Format<select name="format"><option value="Élimination directe">Élimination directe</option><option value="Championnat">Championnat</option><option value="Amical">Amical</option></select></label><label>Joueurs inscrits<textarea name="players" rows="5" maxlength="2000" placeholder="Un joueur par ligne" required></textarea></label><button class="primary" type="submit">Créer le tournoi</button></form>'+
+    '<div class="section-head"><h2>Compétitions</h2><button class="secondary" data-action="tournament-refresh">Actualiser</button></div><section class="panel">'+(list||'<p class="muted">Aucun tournoi pour le moment.</p>')+'</section>';
+}
