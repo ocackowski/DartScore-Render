@@ -81,7 +81,7 @@ try {
   clubProfile={name:typeof saved.name==='string'?saved.name.slice(0,30):'',
     club:footballClubs.some(c=>c[0]===saved.club)?saved.club:saved.club==='custom' && saved.custom?.name?'custom':'',
     custom:saved.custom?.name?{name:String(saved.custom.name).slice(0,50),a:saved.custom.a,b:saved.custom.b}:null,
-    photo:typeof saved.photo==='string' && /^https:\/\//i.test(saved.photo)?saved.photo.slice(0,500):''};
+    photo:typeof saved.photo==='string' && (/^https:\/\//i.test(saved.photo)||/^data:image\/(jpeg|png|webp);base64,/i.test(saved.photo))?saved.photo.slice(0,350000):''};
 } catch (_) {}
 function footballClub(id,custom=clubProfile.custom) {
   if(id==='custom' && custom?.name && /^#[0-9a-f]{6}$/i.test(custom.a) && /^#[0-9a-f]{6}$/i.test(custom.b))
@@ -117,7 +117,7 @@ function footballProfilePage() {
     '<section class="panel feature"><div>'+photo+'<h3>'+esc(clubProfile.name||'Ton pseudo')+'</h3>'+footballLabel(clubProfile.club)+'</div></section>'+
     '<form class="panel form" id="football-profile">'+
     '<label>Ton pseudo<input name="name" maxlength="30" value="'+esc(clubProfile.name)+'" placeholder="Ton pseudo"></label>'+
-    '<label>Photo de profil (lien https)<input name="photo" type="url" maxlength="500" value="'+esc(clubProfile.photo)+'" placeholder="https://..."></label>'+
+    '<div class="profile-photo-editor"><label>Photo de profil</label><div id="profile-photo-preview">'+photo+'</div><input type="hidden" name="photo" value="'+esc(clubProfile.photo)+'"><label class="secondary">Choisir une photo<input id="profile-photo-file" type="file" accept="image/*"></label><p class="muted">Choisis une image depuis ton téléphone ou ton ordinateur.</p></div>'+
     '<label>Rechercher un club<input type="search" id="football-search" placeholder="Exemple · Lille"></label>'+
     '<label>Club ou équipe<select name="club" id="football-select">'+footballOptions(clubProfile.club,true)+'</select></label>'+
     '<div id="football-custom" class="form" '+(clubProfile.club==='custom'?'':'hidden')+'>'+
@@ -125,7 +125,7 @@ function footballProfilePage() {
     '<div class="row"><label>Couleur principale<input type="color" name="customA" value="'+esc(clubProfile.custom?.a||'#2156a0')+'"></label>'+
     '<label>Deuxième couleur<input type="color" name="customB" value="'+esc(clubProfile.custom?.b||'#ffffff')+'"></label></div></div>'+
     '<button class="primary" type="submit">Enregistrer mon profil</button>'+
-    '<p class="muted">Le pseudo, le club et la photo sont mémorisés sur cet appareil. Pour la photo, utilise un lien HTTPS.</p></form>'+
+    '<p class="muted">Le pseudo, le club et la photo sont mémorisés sur cet appareil.</p></form>'+
     '<section class="panel"><h2>Mes performances</h2><div class="stat-grid">'+
     '<div class="stat"><strong>'+personal.length+'</strong><span>Parties</span></div>'+
     '<div class="stat"><strong>'+wins+'</strong><span>Victoires</span></div>'+
