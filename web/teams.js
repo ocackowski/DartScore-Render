@@ -75,10 +75,11 @@ const footballClubs=[
     ['villefranche','FC Villefranche-Beaujolais','#2156a0','#ffffff']
   ].map(c=>[c[0],c[1],'France',c[2],c[3]])
 ];
-let clubProfile={name:'',club:'',custom:null,photo:''};
+let clubProfile={name:'',bio:'',club:'',custom:null,photo:''};
 try {
   const saved=JSON.parse(localStorage.getItem('dartFootballProfile')||'{}');
   clubProfile={name:typeof saved.name==='string'?saved.name.slice(0,30):'',
+    bio:typeof saved.bio==='string'?saved.bio.slice(0,240):'',
     club:footballClubs.some(c=>c[0]===saved.club)?saved.club:saved.club==='custom' && saved.custom?.name?'custom':'',
     custom:saved.custom?.name?{name:String(saved.custom.name).slice(0,50),a:saved.custom.a,b:saved.custom.b}:null,
     photo:typeof saved.photo==='string' && (/^https:\/\//i.test(saved.photo)||/^data:image\/(jpeg|png|webp);base64,/i.test(saved.photo))?saved.photo.slice(0,350000):''};
@@ -114,9 +115,9 @@ function footballProfilePage() {
   const recent=personal.slice(0,5).map(g=>'<div class="history-item"><div><b>'+esc(g.mode||'Partie')+'</b><p class="muted">'+(g.date?new Date(g.date).toLocaleDateString('fr-FR'):'Date inconnue')+'</p></div><b>'+(g.names[g.winner]===clubProfile.name?'Victoire':'Partie jouée')+'</b></div>').join('');
   const photo=clubProfile.photo?'<img src="'+esc(clubProfile.photo)+'" alt="Photo de profil" style="width:76px;height:76px;border-radius:50%;object-fit:cover">':'<span class="football-badge">DS</span>';
   return title('PROFIL JOUEUR','Mon profil','Ton identité de joueur et tes performances sur cet appareil.')+
-    '<section class="panel feature"><div>'+photo+'<h3>'+esc(clubProfile.name||'Ton pseudo')+'</h3>'+footballLabel(clubProfile.club)+'</div></section>'+
+    '<section class="panel feature"><div>'+photo+'<h3>'+esc(clubProfile.name||'Ton pseudo')+'</h3>'+footballLabel(clubProfile.club)+(clubProfile.bio?'<p>'+esc(clubProfile.bio)+'</p>':'')+'</div></section>'+
     '<form class="panel form" id="football-profile">'+
-    '<label>Ton pseudo<input name="name" maxlength="30" value="'+esc(clubProfile.name)+'" placeholder="Ton pseudo"></label>'+
+    '<label>Ton pseudo<input name="name" maxlength="30" value="'+esc(clubProfile.name)+'" placeholder="Ton pseudo"></label>'+\n    '<label>Présentation personnelle<textarea name="bio" maxlength="240" rows="3" placeholder="Quelques mots sur toi, ton niveau ou ton style de jeu…">'+esc(clubProfile.bio)+'</textarea><small class="muted">240 caractères maximum.</small></label>'+
     '<div class="profile-photo-editor"><label>Photo de profil</label><div id="profile-photo-preview">'+photo+'</div><input type="hidden" name="photo" value="'+esc(clubProfile.photo)+'"><label>Choisir une photo depuis ton appareil<input id="profile-photo-file" type="file" accept="image/*"></label><p class="muted">Choisis une image depuis ton téléphone ou ton ordinateur.</p></div>'+
     '<label>Rechercher un club<input type="search" id="football-search" placeholder="Exemple · Lille"></label>'+
     '<label>Club ou équipe<select name="club" id="football-select">'+footballOptions(clubProfile.club,true)+'</select></label>'+
