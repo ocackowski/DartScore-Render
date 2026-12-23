@@ -362,7 +362,11 @@ document.addEventListener('click',async event=>{
             finished=true; clearTimeout(timeout);
             if(error) throw error;
             if(!data || !data.length) throw new Error('Aucun tournoi modifié. Vérifie les droits Supabase.');
-            clubTournamentStatus='idle'; clubLoadTournaments();
+            const saved=data[0];
+            clubTournaments=clubTournaments.map(t=>t.id===saved.id?{...t,status:'completed',winner:saved.winner||winners[0]}:t);
+            clubTournamentStatus='ready';
+            render();
+            clubLoadTournaments();
           })
           .catch(error=>{
             clearTimeout(timeout);
