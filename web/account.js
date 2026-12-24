@@ -106,16 +106,17 @@
         <p class="muted account-note">La création du compte peut nécessiter une confirmation par e-mail selon les réglages du projet.</p>`;
     } else {
       content.innerHTML = `
-        <section class="panel">
-          <div class="eyebrow">CONNECTÉ</div>
+        <section class="panel account-summary">
+          <div class="eyebrow">COMPTE</div>
           <h3>${escapeHtml(currentUser.user_metadata?.display_name || currentUser.email || 'Joueur')}</h3>
           <p class="muted">${escapeHtml(currentUser.email || '')}</p>
           <div class="account-actions">
             <button type="button" class="primary" data-account-history>Mes parties sauvegardées</button>
             <button type="button" class="danger" data-account-signout>Se déconnecter</button>
           </div>
-          <form id="player-profile-form" class="form account-player-profile">
-            <h3>Mon profil joueur</h3>
+          </section>
+          <form id="player-profile-form" class="form account-player-profile panel">
+            <div class="account-section-heading"><div class="eyebrow">PERSONNALISATION</div><h3>Mon profil joueur</h3><p class="muted">Les informations visibles par les autres joueurs.</p></div>
             <label>Nom affiché<input name="display_name" maxlength="30" required value="${escapeHtml(playerProfile.display_name || currentUser.user_metadata?.display_name || '')}"></label>
             <label>Pseudo<input name="nickname" maxlength="30" value="${escapeHtml(playerProfile.nickname || '')}" placeholder="Ton pseudo"></label>
             <label>Présentation<textarea name="bio" maxlength="240" rows="3">${escapeHtml(playerProfile.bio || '')}</textarea></label>
@@ -123,11 +124,10 @@
               <input type="hidden" name="photo_data" value="${escapeHtml(playerProfile.photo_data || '')}">
               <label>Choisir une photo<input id="account-profile-photo" type="file" accept="image/*"></label>
             </div>
-            <button class="primary" type="submit">Enregistrer mon profil</button>
+            <button class="primary profile-save" type="submit">Enregistrer mon profil</button>
             <p class="muted">Ce profil sera visible par les autres joueurs.</p>
           </form>
-          <div id="account-history" class="account-history" aria-live="polite"></div>
-        </section>`;
+          <div id="account-history" class="account-history" aria-live="polite"></div>`;
     }
   }
 
