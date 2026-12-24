@@ -50,6 +50,11 @@ function matchHit(g,n,m,label) {
   g.notice=null;
   g.turn.push(label);
   g.hits[p][g.thrower[p]].push([n,m]);
+  // Mémorise le nombre de triples de la volée terminée pour l'animation côté client.
+  const finishTurn = () => {
+    g.lastTripleCount = g.turn.filter(hit => /^T(?:\d+|25)$/i.test(String(hit))).length;
+    g.tripleEvent = (g.tripleEvent || 0) + 1;
+  };
   if(g.mode==='Cricket') {
     const i=MATCH_TARGETS.indexOf(n);
     if(i>=0) {
@@ -63,16 +68,16 @@ function matchHit(g,n,m,label) {
     const best=Math.max(...g.scores);
     const order=[p,...g.names.map((_,s)=>s).filter(s=>s!==p)];
     const winner=order.find(s=>g.marks[s].every(v=>v===3) && g.scores[s]>=best);
-    if(winner!==undefined) {matchWinLeg(g,winner); return;}
+    if(winner!==undefined) {finishTurn(); matchWinLeg(g,winner); return;}
   } else {
     const left=g.scores[p]-n*m;
     if(left<0 || (g.doubleOut && (left===1 || (left===0 && m!==2)))) {
       g.scores[p]=g.startScore; g.notice='Tour annulé'; matchEndTurn(g); return;
     }
     g.scores[p]=left;
-    if(left===0) {matchWinLeg(g,p); return;}
+    if(left===0) {finishTurn(); matchWinLeg(g,p); return;}
   }
-  if(g.turn.length===3) matchEndTurn(g);
+  if(g.turn.length===3) {finishTurn(); matchEndTurn(g);}
 }
 // Renvoie un message d'erreur, ou null si la volée est enregistrée.
 function matchTotal(g,total,finishedOnDouble=true) {
