@@ -83,7 +83,7 @@ function home() {
     '<section class="cards">'+['501','301','701','901'].map((m,i)=>
       '<button class="mode" data-action="setup" data-mode="'+m+'"><span class="badge">X01</span><h3>'+m+'</h3><p>'+
       ['Le grand classique','Une partie rapide','Une partie plus longue','Le format endurance'][i]+'</p></button>').join('')+'</section>'+
-    '<section class="panel feature game-cricket-card"><div><div class="eyebrow">JEU À PART</div><h3>Cricket</h3><p class="muted">Ferme les secteurs de 15 à 20 et le bull avant ton adversaire.</p></div><button class="primary" data-action="setup" data-mode="Cricket">Jouer au Cricket</button></section>'+
+    '<section class="panel feature game-cricket-card"><div><div class="eyebrow">JEU À PART</div><h3>Cricket</h3><p class="muted">Classique, Cut-Throat ou sans points : choisis ta variante avant la partie.</p></div><button class="primary" data-action="setup" data-mode="Cricket">Jouer au Cricket</button></section>'+
     '<section class="panel feature training-home-card"><div><div class="eyebrow">PROGRESSER</div><h3>Mode entraînement</h3><p class="muted">Travaille ta précision, tes doubles et tes sorties à ton rythme.</p></div>'+
     '<button class="primary" data-nav="training">S’entraîner</button></section>'+
     '<section class="panel feature"><div><div class="eyebrow">TOURNOIS</div><h3>Organiser une compétition</h3><p class="muted">Créer un tournoi et inscrire les joueurs.</p></div><button class="primary" data-nav="tournaments">Ouvrir</button></section>'+
@@ -169,7 +169,7 @@ function gamePage() {
   const turn=Array.isArray(g.turn)?g.turn:[];
   const status=g.winner===-1?'Égalité':g.winner!=null ? esc(g.names[g.winner])+' gagne !' :
     state.online && !state.ready ? 'En attente des deux joueurs' : 'Tour de '+esc(g.teams?matchThrower(g)+' · '+g.names[g.player]:g.names[g.player]);
-  return tripleCelebrationMarkup()+'<div class="section-head"><div><div class="eyebrow">'+(state.online?'SALON '+esc(state.room):'JEU LOCAL')+'</div><h2>'+esc(g.mode)+'</h2></div>'+
+  return tripleCelebrationMarkup()+'<div class="section-head"><div><div class="eyebrow">'+(state.online?'SALON '+esc(state.room):'JEU LOCAL')+'</div><h2>'+esc(g.mode==='Cricket'?({standard:'Cricket classique','cut-throat':'Cut-Throat Cricket','no-score':'Cricket sans points'}[g.cricketVariant||'standard']):g.mode)+'</h2></div>'+
     '<button class="secondary" data-action="leave">Quitter</button></div>'+notice()+
     '<div class="game-layout"><div class="board-wrap">'+checkoutAssistant(g)+board(canPlay)+'</div><div>'+
     scoreCards(g)+'<div class="turn">'+status+'</div>'+clubHint(g)+
