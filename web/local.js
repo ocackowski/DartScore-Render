@@ -3,6 +3,54 @@ const MATCH_TARGETS = [20,19,18,17,16,15,25];
 const IMPOSSIBLE_TOTALS = [163,166,169,172,173,175,176,178,179];
 const IMPOSSIBLE_DOUBLE_FINISH = [159,162,163,165,166,168,169];
 
+/* Assistant Checkout : recherche de sorties réalisables en 1 à 3 fléchettes. */
+const checkoutCache=new Map();
+function checkoutDarts(doubleOut=true) {
+  const darts=[];
+  for(let n=1;n<=20;n++) darts.push({value:n,label:'S'+n,rank:40+(20-n)});
+  for(let n=1;n<=20;n++) darts.push({value:n*2,label:'D'+n,rank:12+(20-n)});
+  for(let n=1;n<=20;n++) darts.push({value:n*3,label:'T'+n,rank:20-n});
+  darts.push({value:25,label:'25',rank:54});
+  darts.push({value:50,label:'Bull',rank:8});
+  if(doubleOut) return {all:darts,finishes:[...Array.from({length:20},(_,i)=>({value:(i+1)*2,label:'D'+(i+1),rank:12+(19-i)})),{value:50,label:'Bull',rank:8}]};
+  return {all:darts,finishes:darts};
+}
+function checkoutSolutions(score,doubleOut=true) {
+  const target=Number(score),key=(doubleOut?'d':'s')+':'+target;
+  if(checkoutCache.has(key)) return checkoutCache.get(key);
+  if(!Number.isInteger(target)||target<2||target>170) return [];
+  const {all,finishes}=checkoutDarts(doubleOut),found=[];
+  const add=(route)=>{if(route.reduce((sum,d)=>sum+d.value,0)===target) found.push(route);};
+  for(const last of finishes) if(last.value===target) add([last]);
+  for(const first of all) for(const last of finishes) if(first.value+last.value===target) add([first,last]);
+  for(const first of all) for(const second of all) {
+    const rest=target-first.value-second.value;
+    if(rest<=0) continue;
+    const last=finishes.find(d=>d.value===rest);
+    if(last) add([first,second,last]);
+  }
+  const rank=route=>route.slice(0,-1).reduce((sum,d)=>sum+d.rank,0)*100+route.reduce((sum,d)=>sum+d.rank,0);
+  found.sort((a,b)=>a.length-b.length||rank(a)-rank(b)||a.map(d=>d.label).join(' ').localeCompare(b.map(d=>d.label).join(' ')));
+  const unique=[],seen=new Set();
+  for(const route of found) {
+    const signature=route.map(d=>d.label).join(' ');
+    if(!seen.has(signature)){seen.add(signature);unique.push(route);}
+    if(unique.length===4) break;
+  }
+  checkoutCache.set(key,unique);
+  return unique;
+}
+function checkoutAssistant(g) {
+  if(!g||!g.match||g.mode==='Cricket'||g.winner!=null) return '';
+  const score=Number(g.scores?.[g.player]),doubleOut=g.doubleOut!==false;
+  if(!Number.isInteger(score)||score>170||score<=0) return '';
+  const solutions=checkoutSolutions(score,doubleOut);
+  const title=doubleOut?'Sortie en double':'Sortie libre';
+  if(!solutions.length) return '<section class="checkout-assistant"><div class="checkout-head"><span>🎯 ASSISTANT CHECKOUT</span><b>'+score+'</b></div><p class="checkout-unavailable">'+(doubleOut&&score===1?'Impossible de terminer sur 1 point.':'Aucune sortie possible en trois fléchettes.')+'</p></section>';
+  const labels=solutions.map((route,i)=>'<div class="checkout-route '+(i===0?'recommended':'')+'"><span class="checkout-route-label">'+(i===0?'Conseillée':'Alternative '+i)+'</span><div class="checkout-darts">'+route.map((dart,j)=>'<span class="checkout-dart">'+dart.label+'</span>').join('<span class="checkout-arrow">›</span>')+'</div></div>').join('');
+  return '<section class="checkout-assistant"><div class="checkout-head"><span>🎯 ASSISTANT CHECKOUT</span><b>'+score+'</b></div><p class="checkout-rule">'+title+' · '+(solutions[0].length===1?'1 fléchette':solutions[0].length+' fléchettes')+'</p>'+labels+'</section>';
+}
+
 /* ---------- Règles (sans affichage) ---------- */
 function createMatch(config, starter=0) {
   const n=config.sides.length, x01=config.mode!=='Cricket';
