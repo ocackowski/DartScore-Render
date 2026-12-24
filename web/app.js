@@ -170,7 +170,7 @@ function gamePage() {
     state.online && !state.ready ? 'En attente des deux joueurs' : 'Tour de '+esc(g.teams?matchThrower(g)+' · '+g.names[g.player]:g.names[g.player]);
   return tripleCelebrationMarkup()+'<div class="section-head"><div><div class="eyebrow">'+(state.online?'SALON '+esc(state.room):'JEU LOCAL')+'</div><h2>'+esc(g.mode)+'</h2></div>'+
     '<button class="secondary" data-action="leave">Quitter</button></div>'+notice()+
-    '<div class="game-layout"><div class="board-wrap">'+board(canPlay)+'</div><div>'+
+    '<div class="game-layout"><div class="board-wrap"><div class="turn">'+status+'</div>'+checkoutAssistant(g)+board(canPlay)+'</div><div>'+
     scoreCards(g)+'<div class="turn">'+status+'</div>'+clubHint(g)+
     '<p class="muted">'+(turn.length?esc(turn.join(' · ')):'Sélectionne un secteur sur la cible.')+'</p>'+cricketTable(g)+
     '<div class="controls">'+totalEntry(g,canPlay)+'<div class="panel"><h3>Saisie rapide</h3><p class="muted">Choisis le multiplicateur puis le numéro.</p>'+
