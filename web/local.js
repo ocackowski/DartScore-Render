@@ -80,6 +80,10 @@ function matchEndTurn(g) {
   g.last=g.turn; g.turn=[];
   g.thrower[g.player]=(g.thrower[g.player]+1)%g.members[g.player].length;
   g.player=(g.player+1)%g.names.length;
+  if(g.mode==='Killer') {
+    let checked=0;
+    while(g.lives[g.player]<=0 && checked<g.names.length) {g.player=(g.player+1)%g.names.length;checked++;}
+  }
 }
 function matchWinLeg(g,side) {
   g.legs[side]++;
