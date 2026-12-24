@@ -295,3 +295,32 @@ legend { color: var(--teal); font-size: 12px; font-weight: 800; padding: 0 6px; 
   .feature > button { flex: 0 0 auto; max-width: 46%; white-space: normal; }
   .account-player-profile { padding: 16px; gap: 16px !important; }
 }
+
+
+/* Écran de préparation : sections lisibles, largeur confortable et lancement accessible */
+.setup-form { max-width: 900px; width: 100%; margin: 0 auto; padding: 22px; gap: 16px; }
+.setup-section { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(145deg,#202c3d99,#151f2d99); }
+.setup-section-head { margin-bottom: 15px; }
+.setup-section-head h3 { margin: 5px 0 3px; font-size: 19px; }
+.setup-section-head p { font-size: 13px; }
+.setup-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; align-items: end; }
+.setup-fields label { min-width: 0; }
+.setup-player-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; align-items: start; }
+.setup-player-list fieldset { min-width: 0; padding: 14px; border-color: #3a526a; background: #101a28a8; }
+.setup-player-list fieldset legend { font-size: 13px; letter-spacing: .04em; }
+.setup-player-list input, .setup-player-list select { min-width: 0; min-height: 48px; }
+.setup-player-list .line { align-items: stretch; }
+.setup-player-list .line input { flex: 1; }
+.setup-player-list > .secondary { width: 100%; min-height: 46px; }
+.setup-rules-fields { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.setup-actions { display: flex; gap: 12px; align-items: center; }
+.setup-start { flex: 1; min-height: 58px; font-size: 17px; box-shadow: 0 6px 22px #b9f34d2b; }
+.setup-actions .secondary { min-width: 110px; }
+@media(max-width:760px) {
+  .setup-form { padding: 13px; gap: 12px; }
+  .setup-section { padding: 14px; }
+  .setup-fields, .setup-rules-fields { grid-template-columns: 1fr; gap: 12px; }
+  .setup-player-list { grid-template-columns: 1fr; }
+  .setup-actions { flex-direction: column; align-items: stretch; }
+  .setup-start, .setup-actions .secondary { width: 100%; }
+}
