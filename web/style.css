@@ -23,7 +23,7 @@ button:disabled { opacity: .46; cursor: default }
 .status, .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 1.7px; color: var(--teal) }
 .status { border: 1px solid var(--line); border-radius: 30px; padding: 8px 12px; }
 .status i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--lime); margin-right: 4px; }
-main { max-width: 1060px; margin: auto; padding: 28px 20px 110px; }
+main { max-width: 1060px; margin: auto; padding: 28px 20px 154px; }
 h1, h2, h3, p { margin: 0 }
 h1 { font-size: clamp(32px, 6vw, 58px); line-height: 1.04; letter-spacing: -.055em; font-weight: 900; }
 h2 { font-size: 25px; letter-spacing: -.04em; font-weight: 850 }
@@ -97,7 +97,7 @@ input, select { width: 100%; color: var(--text); background: #111a28; border: 1p
 .camera-dialog [hidden] { display: none; }
 @media(max-width: 700px) {
   .topbar { height: 61px; padding: 0 16px; }
-  main { padding: 16px 14px 100px; }
+  main { padding: 16px 14px calc(150px + env(safe-area-inset-bottom)); }
   .hero { grid-template-columns: 1fr .68fr; min-height: 190px; padding: 18px; gap: 5px; border-radius: 22px; }
   .hero h1 { font-size: clamp(25px,7vw,39px); margin: 7px 0; }
   .hero p { font-size: 12px; margin: 0; }
@@ -266,3 +266,32 @@ legend { color: var(--teal); font-size: 12px; font-weight: 800; padding: 0 6px; 
 @keyframes triple-screen-pulse { 0%,100% { opacity:1; } 38% { opacity:.72; } 55% { opacity:1; } }
 @keyframes triple-screen-burst { 0% { filter:brightness(1); } 48% { filter:brightness(1.8); } 100% { filter:brightness(1); } }
 @media (prefers-reduced-motion: reduce) { .triple-dart-impact, .triple-target, .triple-dart-flight, .triple-dart-impact strong, .triple-celebration, .triple-burst, .triple-celebration strong { animation: none; } }
+
+
+/* Navigation et formulaires : confort de lecture et zones tactiles */
+.home-profile-card { border-left: 3px solid var(--teal); }
+.home-club-card { border-left: 3px solid var(--lime); }
+.account-summary { margin-bottom: 14px; padding: 18px; }
+.account-summary > p { margin: 4px 0 12px; }
+.account-player-profile { max-width: none; width: 100%; margin: 0; gap: 17px !important; padding: 20px; border-radius: 18px; }
+.account-section-heading { display: grid; gap: 5px; padding-bottom: 13px; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
+.account-section-heading h3 { font-size: 20px; }
+.account-section-heading p { font-size: 13px; }
+.account-player-profile label { gap: 9px; font-size: 13px; }
+.account-player-profile input:not([type="file"]), .account-player-profile textarea {
+  width: 100%; color: var(--text); background: #111a28; border: 1px solid var(--line);
+  padding: 15px 15px; border-radius: 12px; min-height: 48px; font: inherit; line-height: 1.45;
+}
+.account-player-profile textarea { min-height: 92px; resize: vertical; }
+.account-player-profile input[type="file"] { padding: 12px; min-height: 48px; font-size: 12px; }
+.account-player-profile input:focus, .account-player-profile textarea:focus { border-color: var(--teal); }
+.profile-photo-editor { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #111a2866; }
+.profile-photo-editor > label:first-child { color: var(--text); font-size: 14px; }
+.profile-save { width: 100%; min-height: 56px; font-size: 16px; letter-spacing: .01em; box-shadow: 0 5px 18px #b9f34d25; }
+.account-player-profile > .muted { font-size: 12px; text-align: center; margin-top: -8px; }
+@media(max-width:700px) {
+  main { padding-bottom: calc(158px + env(safe-area-inset-bottom)); }
+  .feature { gap: 10px; }
+  .feature > button { flex: 0 0 auto; max-width: 46%; white-space: normal; }
+  .account-player-profile { padding: 16px; gap: 16px !important; }
+}
