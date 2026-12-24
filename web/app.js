@@ -85,8 +85,6 @@ function home() {
       ['Le grand classique','Une partie rapide','Ferme les secteurs'][i]+'</p></button>').join('')+'</section>'+
     '<section class="panel feature training-home-card"><div><div class="eyebrow">PROGRESSER</div><h3>Mode entraînement</h3><p class="muted">Travaille ta précision, tes doubles et tes sorties à ton rythme.</p></div>'+
     '<button class="primary" data-nav="training">S’entraîner</button></section>'+
-    '<section class="panel feature"><div><div class="eyebrow">BIBLIOTHÈQUE</div><h3>Jeux et entraînements</h3><p class="muted">Modes supplémentaires, bot et voix.</p></div>'+
-    '<button class="primary" data-nav="library">Explorer</button></section>'+
     '<section class="panel feature"><div><div class="eyebrow">TOURNOIS</div><h3>Organiser une compétition</h3><p class="muted">Créer un tournoi et inscrire les joueurs.</p></div><button class="primary" data-nav="tournaments">Ouvrir</button></section>'+
     '<section class="panel feature"><div><div class="eyebrow">MULTIJOUEUR</div><h3>Jouer avec un ami</h3><p class="muted">Crée un salon et partage le code.</p></div>'+
     '<button class="secondary" data-nav="online">En ligne</button></section>'+
