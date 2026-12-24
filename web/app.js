@@ -116,16 +116,14 @@ function historyPage() {
 function showNextTripleDart() {
   if (state.tripleDartBusy || !state.tripleDartQueue.length) return;
   state.tripleDartBusy = true;
-  state.tripleDartAnimation++;
+  state.tripleDartAnimation = state.tripleDartQueue.shift();
   render();
   setTimeout(() => {
     state.tripleDartBusy = false;
     state.tripleDartAnimation = 0;
     render();
-    if (state.tripleDartQueue.length) {
-      state.tripleDartQueue.shift();
-      showNextTripleDart();
-    } else if (state.tripleCelebrationPending) {
+    if (state.tripleDartQueue.length) showNextTripleDart();
+    else if (state.tripleCelebrationPending) {
       const count = state.tripleCelebrationPending;
       state.tripleCelebrationPending = 0;
       showTripleCelebration(count);
@@ -133,7 +131,8 @@ function showNextTripleDart() {
   }, 760);
 }
 function showTripleDartAnimation() {
-  state.tripleDartQueue.push(true);
+  const index = Math.min(3, state.tripleDartQueue.length + (state.tripleDartBusy ? 1 : 0) + 1);
+  state.tripleDartQueue.push(index);
   showNextTripleDart();
 }
 function showTripleCelebration(count) {
@@ -147,7 +146,7 @@ function showTripleCelebration(count) {
   setTimeout(() => { if (state.tripleCelebration === count) { state.tripleCelebration = 0; render(); } }, 2600);
 }
 function tripleCelebrationMarkup() {
-  if (state.tripleDartBusy) return '<div class="triple-dart-impact" role="status" aria-live="polite"><span class="triple-target">🎯</span><span class="triple-dart-flight">➤</span><strong>TRIPLE !</strong></div>';
+  if (state.tripleDartBusy) return '<div class="triple-dart-impact triple-dart-' + state.tripleDartAnimation + '" role="status" aria-live="polite"><span class="triple-target">🎯</span><span class="triple-dart-flight">➤</span><strong>' + (state.tripleDartAnimation===1?'PREMIER TRIPLE !':state.tripleDartAnimation===2?'DEUXIÈME TRIPLE !':'TROISIÈME TRIPLE !') + '</strong></div>';
   const count=state.tripleCelebration;
   if (!count) return '';
   const labels=['','TRIPLE !','DOUBLE TRIPLE !','TRIPLE TRIPLE !'];
