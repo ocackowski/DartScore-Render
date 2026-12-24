@@ -334,14 +334,36 @@ function clubClubSpace() {
 let clubSelectedPlayer='';
 function clubPlayerProfiles(){try{return JSON.parse(localStorage.getItem('dartClubPlayerProfiles')||'{}')||{};}catch(_){return {};}}
 function clubPlayerDetail(){
- const name=clubSelectedPlayer;if(!name)return '<button class="secondary" data-nav="clubplayers">Retour aux joueurs</button>';
+ const name=clubSelectedPlayer;
+ if(!name)return '<button class="secondary" data-nav="clubplayers">Retour aux joueurs</button>';
  const rows=[];let games=0,wins=0,darts=0,points=0;
- for(const match of clubCloudMatches){const p=(match.match_players||[]).find(x=>String(x.player_name||'').trim()===name);if(!p)continue;games++;if(p.is_winner)wins++;const thrown=Number(p.darts_thrown||0),avg=Number(p.three_dart_average||0);if(thrown>0&&Number.isFinite(avg)){darts+=thrown;points+=avg*thrown/3;}rows.push({date:match.completed_at,average:avg,darts:thrown,winner:!!p.is_winner});}
- const average=darts?3*points/darts:0,recent=rows.slice(0,10).map(m=>'<div class="history-item"><div><b>'+new Date(m.date).toLocaleDateString('fr-FR')+'</b><p class="muted">'+m.darts+' fléchette(s)</p></div><div style="text-align:right"><b>'+m.average.toFixed(2)+'</b><p class="muted">'+(m.winner?'Victoire':'Partie jouée')+'</p></div></div>').join('');
+ for(const match of clubCloudMatches){
+  const p=(match.match_players||[]).find(x=>String(x.player_name||'').trim()===name);
+  if(!p)continue;
+  games++;
+  if(p.is_winner)wins++;
+  const thrown=Number(p.darts_thrown||0),avg=Number(p.three_dart_average||0);
+  if(thrown>0&&Number.isFinite(avg)){darts+=thrown;points+=avg*thrown/3;}
+  rows.push({date:match.completed_at,average:avg,darts:thrown,winner:!!p.is_winner});
+ }
+ const average=darts?3*points/darts:0;
+ const chartRows=rows.filter(m=>m.darts>0&&Number.isFinite(m.average)).reverse();
+ let chart='';
+ if(chartRows.length){
+  const w=600,h=220,l=42,r=18,t=22,b=44,values=chartRows.map(m=>m.average);
+  const low=Math.max(0,Math.floor(Math.min(...values)/5)*5),high=Math.max(low+5,Math.ceil(Math.max(...values)/5)*5);
+  const x=i=>chartRows.length===1?(l+w-r)/2:l+i*(w-l-r)/Math.max(1,chartRows.length-1);
+  const y=v=>t+(high-v)*(h-t-b)/(high-low);
+  const pointsLine=chartRows.map((m,i)=>x(i).toFixed(1)+','+y(m.average).toFixed(1)).join(' ');
+  const marks=chartRows.map((m,i)=>'<circle cx="'+x(i)+'" cy="'+y(m.average)+'" r="4" fill="#55dec6"/><text x="'+x(i)+'" y="'+(y(m.average)-9)+'" text-anchor="middle" fill="currentColor" font-size="11">'+m.average.toFixed(1)+'</text><text x="'+x(i)+'" y="'+(h-12)+'" text-anchor="middle" fill="currentColor" font-size="10">'+(i===0||i===chartRows.length-1||i%Math.max(1,Math.ceil(chartRows.length/6))===0?new Date(m.date).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'')+'</text>').join('');
+  chart='<section class="panel"><h2>Évolution match après match</h2><p class="muted">Moyenne sur 3 fléchettes · du plus ancien au plus récent</p><div style="width:100%;overflow-x:auto"><svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Évolution de la moyenne à chaque match" style="min-width:320px;width:100%"><line x1="'+l+'" y1="'+(h-b)+'" x2="'+(w-r)+'" y2="'+(h-b)+'" stroke="currentColor" opacity=".25"/><polyline points="'+pointsLine+'" fill="none" stroke="#55dec6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+marks+'</svg></div></section>';
+ }
+ const history=rows.map(m=>'<div class="history-item"><div><b>'+new Date(m.date).toLocaleDateString('fr-FR')+'</b><p class="muted">'+m.darts+' fléchette(s)</p></div><div style="text-align:right"><b>'+m.average.toFixed(2)+'</b><p class="muted">'+(m.winner?'Victoire':'Partie jouée')+'</p></div></div>').join('');
  const profile=clubCloudProfiles[name.trim().toLocaleLowerCase('fr')]||{};
  const photo=profile.photo_data?'<img src="'+esc(profile.photo_data)+'" alt="Photo de '+esc(name)+'" style="width:88px;height:88px;border-radius:50%;object-fit:cover">':'<div class="football-badge" style="width:88px;height:88px;display:grid;place-items:center;font-size:26px">DS</div>';
  return title('ESPACE CLUB','Fiche joueur',esc(name))+'<section class="panel"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">'+photo+'<div><h2 style="margin:0">'+esc(profile.nickname||profile.display_name||name)+'</h2>'+(profile.bio?'<p class="muted">'+esc(profile.bio)+'</p>':'<p class="muted">Ce joueur n’a pas encore complété son profil.</p>')+'</div></div></section>'+
- '<section class="panel"><div class="stat-grid">'+[['Parties',games],['Victoires',wins],['Taux de victoire',games?(100*wins/games).toFixed(0)+' %':'—'],['Moyenne sur 3',darts?average.toFixed(2):'—'],['Fléchettes',darts]].map(([label,value])=>'<div class="stat"><strong>'+value+'</strong><span>'+label+'</span></div>').join('')+'</div></section><div class="section-head"><h2>Dernières parties</h2></div><section class="panel">'+(recent||'<p class="muted">Aucune partie détaillée.</p>')+'</section><p class="muted">Pour modifier ton profil, ouvre « Mon compte » en haut de l’écran.</p><button class="secondary" data-nav="clubplayers">Retour à la liste</button>';
+ '<section class="panel"><div class="stat-grid">'+[['Parties',games],['Victoires',wins],['Taux de victoire',games?(100*wins/games).toFixed(0)+' %':'—'],['Moyenne sur 3',darts?average.toFixed(2):'—'],['Fléchettes',darts]].map(([label,value])=>'<div class="stat"><strong>'+value+'</strong><span>'+label+'</span></div>').join('')+'</div></section>'+
+ chart+'<div class="section-head"><h2>Historique complet des parties ('+rows.length+')</h2></div><section class="panel">'+(history||'<p class="muted">Aucune partie détaillée.</p>')+'</section><p class="muted">Pour modifier ton profil, ouvre « Mon compte » en haut de l’écran.</p><button class="secondary" data-nav="clubplayers">Retour à la liste</button>';
 }
 function clubPlayersPage() {
   if(clubCloudLeaderboardStatus==='idle') {
