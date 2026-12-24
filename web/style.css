@@ -349,3 +349,5 @@ legend { color: var(--teal); font-size: 12px; font-weight: 800; padding: 0 6px; 
 
 /* Dedicated Jeu tab and mode selection */
 .game-modes-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.game-mode-card{min-height:155px}.game-mode-card .game-category-link{display:block;margin-top:12px;color:var(--teal);font-size:12px;font-weight:850}.game-cricket-card{margin-top:0}.bottom button{flex:0 1 130px}@media(max-width:700px){.game-modes-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.game-mode-card{min-height:135px}.bottom{justify-content:flex-start;overflow-x:auto;scrollbar-width:none}.bottom::-webkit-scrollbar{display:none}.bottom button{flex:0 0 82px}}
+
+.game-target-hint{margin:8px 0;padding:10px 13px;border:1px solid #55bca955;border-radius:12px;background:#183b3a;color:var(--teal);font-weight:800}
