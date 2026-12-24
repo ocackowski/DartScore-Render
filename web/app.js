@@ -79,10 +79,11 @@ function home() {
     '<button class="secondary" data-nav="profile">Voir mon profil</button></section>'+
     '<section class="panel feature home-club-card"><div><div class="eyebrow">COMMUNAUTÉ</div><h3>Vie du club</h3><p class="muted">Classements, résultats et activité des joueurs.</p></div>'+
     '<button class="primary" data-nav="clubspace">Accéder au club</button></section>'+
-    '<div class="section-head"><div><div class="eyebrow">JEU LOCAL</div><h2>Choisir un mode</h2></div></div>'+
-    '<section class="cards">'+['501','301','Cricket'].map((m,i)=>
-      '<button class="mode" data-action="setup" data-mode="'+m+'"><span class="badge">'+['01','02','C'][i]+'</span><h3>'+m+'</h3><p>'+
-      ['Le grand classique','Une partie rapide','Ferme les secteurs'][i]+'</p></button>').join('')+'</section>'+
+    '<div class="section-head"><div><div class="eyebrow">JEU LOCAL</div><h2>Parties classiques</h2></div></div>'+
+    '<section class="cards">'+['501','301','701','901'].map((m,i)=>
+      '<button class="mode" data-action="setup" data-mode="'+m+'"><span class="badge">X01</span><h3>'+m+'</h3><p>'+
+      ['Le grand classique','Une partie rapide','Une partie plus longue','Le format endurance'][i]+'</p></button>').join('')+'</section>'+
+    '<section class="panel feature game-cricket-card"><div><div class="eyebrow">JEU À PART</div><h3>Cricket</h3><p class="muted">Ferme les secteurs de 15 à 20 et le bull avant ton adversaire.</p></div><button class="primary" data-action="setup" data-mode="Cricket">Jouer au Cricket</button></section>'+
     '<section class="panel feature training-home-card"><div><div class="eyebrow">PROGRESSER</div><h3>Mode entraînement</h3><p class="muted">Travaille ta précision, tes doubles et tes sorties à ton rythme.</p></div>'+
     '<button class="primary" data-nav="training">S’entraîner</button></section>'+
     '<section class="panel feature"><div><div class="eyebrow">TOURNOIS</div><h3>Organiser une compétition</h3><p class="muted">Créer un tournoi et inscrire les joueurs.</p></div><button class="primary" data-nav="tournaments">Ouvrir</button></section>'+
@@ -94,7 +95,7 @@ function title(kicker,heading,detail) {
   return '<div class="page-title"><div class="eyebrow">'+kicker+'</div><h1>'+heading+'</h1><p class="muted">'+detail+'</p></div>';
 }
 function modeOptions(selected) {
-  return ['501','301','701','Cricket'].map(m=>'<option '+(m===selected?'selected':'')+'>'+m+'</option>').join('');
+  return ['501','301','701','901','Cricket'].map(m=>'<option '+(m===selected?'selected':'')+'>'+m+'</option>').join('');
 }
 function lobby() {
   if (state.room) {
