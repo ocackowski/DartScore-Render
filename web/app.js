@@ -347,7 +347,7 @@ document.addEventListener('submit',event=>{
     if(!client || !user) {alert('Connecte-toi pour créer un tournoi.');return;}
     const submit=form.querySelector('button[type="submit"]'); if(submit) submit.disabled=true;
     client.from('club_tournaments').insert({created_by:user.id,name,tournament_date:date,format,players,status:'planned'})
-      .then(({error})=>{if(error) throw error; clubTournamentStatus='idle'; clubLoadTournaments();})
+      .then(({error})=>{if(error) throw error; clubTournamentCreateOpen=false; clubTournamentSelectedId=''; clubTournamentStatus='idle'; clubLoadTournaments();})
       .catch(error=>{alert('Impossible de créer le tournoi : '+(error.message||'erreur'));if(submit)submit.disabled=false;});
   }
   if(event.target.id==='football-profile') {
@@ -378,6 +378,10 @@ document.addEventListener('click',async event=>{
   if (event.target.closest('#brand')) {navigate('home'); return;}
   const b=event.target.closest('[data-action]'); if (!b || b.disabled) return;
   switch (b.dataset.action) {
+    case 'tournament-create-toggle': clubTournamentCreateOpen=!clubTournamentCreateOpen; clubTournamentSelectedId=''; render(); break;
+    case 'tournament-open': clubTournamentSelectedId=b.dataset.id||''; clubTournamentTab='overview'; render(); break;
+    case 'tournament-back': clubTournamentSelectedId=''; render(); break;
+    case 'tournament-tab': if(['overview','matches','ranking'].includes(b.dataset.tab)){clubTournamentTab=b.dataset.tab;render();} break;
     case 'toggle-triple-animations':
       tripleAnimationsEnabled = !tripleAnimationsEnabled;
       try { localStorage.setItem('dartScoreTripleAnimations', tripleAnimationsEnabled ? 'on' : 'off'); } catch (_) {}
