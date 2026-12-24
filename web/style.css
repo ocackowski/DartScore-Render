@@ -237,4 +237,32 @@ legend { color: var(--teal); font-size: 12px; font-weight: 800; padding: 0 6px; 
 @keyframes double-title { 0% { transform: translateY(35px); opacity: 0; } 60% { transform: translateY(-8px); opacity: 1; } 100% { transform: translateY(0); } }
 @keyframes triple-explosion { 0% { transform: scale(.05) rotate(-180deg); opacity: 0; } 45% { transform: scale(1.55) rotate(25deg); opacity: 1; } 65% { transform: scale(.8) rotate(-12deg); } 82% { transform: scale(1.22) rotate(5deg); } 100% { transform: scale(1) rotate(0); } }
 @keyframes triple-gold-title { 0% { transform: scale(2.2); opacity: 0; letter-spacing: .5em; } 70% { transform: scale(.92); opacity: 1; letter-spacing: normal; } 100% { transform: scale(1); } }
+
+/* Impacts renforcés : flash, éclats et secousse légère. */
+.triple-dart-impact::before {
+  content:""; position:absolute; inset:-20%; pointer-events:none; opacity:0;
+  background:repeating-conic-gradient(from 0deg, rgba(185,243,77,.0) 0deg 8deg, rgba(185,243,77,.5) 9deg 10deg, transparent 11deg 18deg);
+  mask-image:radial-gradient(circle, #000 0 8%, transparent 62%);
+  animation:triple-rays .76s ease-out both;
+}
+.triple-dart-2::before {
+  background:repeating-conic-gradient(from 12deg, transparent 0deg 7deg, rgba(112,240,160,.62) 8deg 10deg, transparent 11deg 18deg);
+  animation-name:triple-rays-green;
+}
+.triple-dart-3::before {
+  background:repeating-conic-gradient(from 25deg, transparent 0deg 6deg, rgba(255,189,56,.78) 7deg 10deg, transparent 11deg 17deg);
+  animation-name:triple-rays-gold;
+}
+.triple-dart-1 { animation:triple-screen-shake .76s ease-out both; }
+.triple-dart-2 { animation:triple-screen-pulse .76s ease-out both; }
+.triple-dart-3 { animation:triple-screen-burst .76s ease-out both; }
+.triple-dart-1 .triple-target { filter:drop-shadow(0 0 22px #b9f34d) drop-shadow(0 0 42px #b9f34d); }
+.triple-dart-2 .triple-target { filter:drop-shadow(0 0 28px #70f0a0) drop-shadow(0 0 48px #70f0a0); }
+.triple-dart-3 .triple-target { filter:drop-shadow(0 0 30px #ffbd38) drop-shadow(0 0 55px #ff8c42); }
+@keyframes triple-rays { 0% { opacity:0; transform:scale(.15) rotate(-35deg); } 35% { opacity:.9; } 100% { opacity:0; transform:scale(1.4) rotate(25deg); } }
+@keyframes triple-rays-green { 0% { opacity:0; transform:scale(.1) rotate(80deg); } 38% { opacity:1; } 100% { opacity:0; transform:scale(1.55) rotate(-35deg); } }
+@keyframes triple-rays-gold { 0% { opacity:0; transform:scale(.05) rotate(-120deg); } 42% { opacity:1; } 100% { opacity:0; transform:scale(1.8) rotate(90deg); } }
+@keyframes triple-screen-shake { 0%,65%,100% { transform:translateX(0); } 70% { transform:translateX(-5px); } 78% { transform:translateX(5px); } 86% { transform:translateX(-2px); } }
+@keyframes triple-screen-pulse { 0%,100% { opacity:1; } 38% { opacity:.72; } 55% { opacity:1; } }
+@keyframes triple-screen-burst { 0% { filter:brightness(1); } 48% { filter:brightness(1.8); } 100% { filter:brightness(1); } }
 @media (prefers-reduced-motion: reduce) { .triple-dart-impact, .triple-target, .triple-dart-flight, .triple-dart-impact strong, .triple-celebration, .triple-burst, .triple-celebration strong { animation: none; } }
