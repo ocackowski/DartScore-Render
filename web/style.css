@@ -198,6 +198,13 @@ legend { color: var(--teal); font-size: 12px; font-weight: 800; padding: 0 6px; 
 .cloud-dart-list li b { color: var(--text, inherit); }
 
 
+/* Animation individuelle à chaque fléchette triple */
+.triple-dart-impact { position: fixed; z-index: 1001; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; pointer-events: none; overflow: hidden; background: radial-gradient(circle, rgba(20,35,55,.82), rgba(5,10,20,.32) 60%, transparent 100%); }
+.triple-target { font-size: clamp(76px, 22vw, 150px); filter: drop-shadow(0 0 24px #b9f34d); animation: triple-target-hit .76s ease-out both; }
+.triple-dart-flight { position: absolute; left: 8%; top: 72%; color: #d7e8ef; font-size: clamp(58px, 14vw, 92px); font-weight: 900; text-shadow: 0 0 12px #b9f34d; transform: rotate(-35deg); animation: triple-dart-impact .76s cubic-bezier(.15,.8,.25,1) both; }
+.triple-dart-impact strong { color: #b9f34d; font-size: clamp(24px, 7vw, 42px); font-weight: 1000; text-shadow: 0 3px 16px #000; animation: triple-pop .4s .28s both; }
+@keyframes triple-dart-impact { 0% { transform: translate(-15vw,18vh) rotate(-35deg) scale(.25); opacity: 0; } 62% { opacity: 1; } 82% { transform: translate(48vw,-35vh) rotate(-8deg) scale(1.05); opacity: 1; } 100% { transform: translate(48vw,-35vh) rotate(-8deg) scale(.2); opacity: 0; } }
+@keyframes triple-target-hit { 0%,65% { transform: scale(.75); opacity: .35; } 78% { transform: scale(1.22); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 /* Célébration des volées avec triples */
 .triple-celebration { position: fixed; z-index: 1000; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 10px; pointer-events: none; text-align: center; background: radial-gradient(circle, rgba(20,35,55,.88), rgba(5,10,20,.48) 65%, transparent 100%);
@@ -220,4 +227,4 @@ legend { color: var(--teal); font-size: 12px; font-weight: 800; padding: 0 6px; 
 @keyframes double-title { 0% { transform: translateY(35px); opacity: 0; } 60% { transform: translateY(-8px); opacity: 1; } 100% { transform: translateY(0); } }
 @keyframes triple-explosion { 0% { transform: scale(.05) rotate(-180deg); opacity: 0; } 45% { transform: scale(1.55) rotate(25deg); opacity: 1; } 65% { transform: scale(.8) rotate(-12deg); } 82% { transform: scale(1.22) rotate(5deg); } 100% { transform: scale(1) rotate(0); } }
 @keyframes triple-gold-title { 0% { transform: scale(2.2); opacity: 0; letter-spacing: .5em; } 70% { transform: scale(.92); opacity: 1; letter-spacing: normal; } 100% { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .triple-celebration, .triple-burst, .triple-celebration strong { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .triple-dart-impact, .triple-target, .triple-dart-flight, .triple-dart-impact strong, .triple-celebration, .triple-burst, .triple-celebration strong { animation: none; } }
