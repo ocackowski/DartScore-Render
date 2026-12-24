@@ -31,7 +31,7 @@ function checkoutSolutions(score,doubleOut=true) {
   }
   const rank=route=>route.slice(0,-1).reduce((sum,d)=>sum+d.rank,0)*100+route.reduce((sum,d)=>sum+d.rank,0);
   const comfortableDoubles=['D20','D16','D18','D12','D10','D8','D tops','D14','D6','D4','D2','Bull'];
-  const finishComfort=route=>doubleOut?Math.max(0,comfortableDoubles.indexOf(route[route.length-1].label)):0;
+  const finishComfort=route=>{if(!doubleOut)return 0;const index=comfortableDoubles.indexOf(route[route.length-1].label);return index<0?50:index;};
   found.sort((a,b)=>a.length-b.length||finishComfort(a)-finishComfort(b)||rank(a)-rank(b)||a.map(d=>d.label).join(' ').localeCompare(b.map(d=>d.label).join(' ')));
   const unique=[],seen=new Set();
   for(const route of found) {
