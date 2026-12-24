@@ -43,7 +43,7 @@ function checkoutSolutions(score,doubleOut=true) {
   return unique;
 }
 function checkoutAssistant(g) {
-  if(!g||!g.match||g.mode==='Cricket'||g.winner!=null) return '';
+  if(!g||!g.match||['Cricket','Autour du monde'].includes(g.mode)||g.winner!=null) return '';
   const score=Number(g.scores?.[g.player]),doubleOut=g.doubleOut!==false;
   if(!Number.isInteger(score)||score>170||score<=0) return '';
   const solutions=checkoutSolutions(score,doubleOut);
