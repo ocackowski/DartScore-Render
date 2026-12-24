@@ -57,7 +57,7 @@ function checkoutAssistant(g) {
 
 /* ---------- Règles (sans affichage) ---------- */
 function createMatch(config, starter=0) {
-  const n=config.sides.length, x01=config.mode!=='Cricket';
+  const n=config.sides.length, x01=!['Cricket','Autour du monde'].includes(config.mode);
   const zero=()=>Array(n).fill(0);
   return {
     match:true, config, mode:config.mode, teams:!!config.teams, bot:config.bot||0,
@@ -65,6 +65,7 @@ function createMatch(config, starter=0) {
     names:config.sides.map(s=>s.name), members:config.sides.map(s=>[...s.members]),
     clubs:config.sides.map(s=>s.club||''), clubDetails:config.sides.map(s=>s.clubDetails||null),
     scores:config.sides.map(()=>x01?Number(config.mode):0),
+    progress:zero(),
     marks:config.sides.map(()=>Array(7).fill(0)),
     legs:zero(), sets:zero(), legNo:1, firstStarter:starter%n, legStarter:starter%n, player:starter%n,
     thrower:zero(), turn:[], last:[], startScore:0, notice:null, winner:null,
@@ -112,7 +113,23 @@ function matchHit(g,n,m,label) {
     }
     g.turnTriples=0;
   };
-  if(g.mode==='Cricket') {
+  if(g.mode==='Autour du monde') {
+    const target=g.progress[p]>=20?25:g.progress[p]+1;
+    if(n===target) {
+      g.progress[p]++;
+      g.scores[p]=g.progress[p];
+      g.notice=target===25?'Bull validé !':'Cible '+target+' validée.';
+      if(g.progress[p]>=21) {
+        finishTurn();
+        g.winner=p; g.player=p;
+        g.notice=g.names[p]+' a terminé le tour du monde !';
+        return;
+      }
+    } else {
+      g.notice='Cible attendue : '+(target===25?'Bull':target)+'.';
+    }
+    if(g.turn.length===3) {finishTurn(); matchEndTurn(g);}
+  } else if(g.mode==='Cricket') {
     const i=MATCH_TARGETS.indexOf(n);
     if(i>=0) {
       const sum=g.marks[p][i]+m;
@@ -141,7 +158,7 @@ function matchHit(g,n,m,label) {
 }
 // Renvoie un message d'erreur, ou null si la volée est enregistrée.
 function matchTotal(g,total,finishedOnDouble=true) {
-  if(g.winner!=null || g.mode==='Cricket') return 'Saisie par volée indisponible.';
+  if(g.winner!=null || ['Cricket','Autour du monde'].includes(g.mode)) return 'Saisie par volée indisponible.';
   if(g.turn.length) return 'Termine cette volée fléchette par fléchette.';
   if(!Number.isInteger(total) || total<0 || total>180 || IMPOSSIBLE_TOTALS.includes(total))
     return 'Ce total est impossible avec trois fléchettes.';
@@ -216,6 +233,9 @@ function option(value,label,selected) {
 function smallButton(action,label,attrs,aria) {
   return '<button type="button" class="secondary small" data-local="'+action+'" '+attrs+' aria-label="'+aria+'">'+label+'</button>';
 }
+function localModeOptions(selected) {
+  return ['301','501','701','901','Cricket','Autour du monde'].map(m=>'<option '+(m===selected?'selected':'')+'>'+m+'</option>').join('');
+}
 function setup() {
   const d=setupData, bot=d.opponent==='bot', teams=!bot && d.format==='team';
   let people;
@@ -240,7 +260,7 @@ function setup() {
   return title('JEU LOCAL','Nouvelle partie','Jusqu’à 8 joueurs ou 4 équipes sur cet appareil.')+
     '<form class="panel form setup-form" id="local-form">'+
     '<section class="setup-section setup-basics"><div class="setup-section-head"><span class="eyebrow">01 · CONFIGURATION</span><h3>Ta partie</h3><p class="muted">Choisis le jeu et le type d’adversaire.</p></div>'+
-    '<div class="setup-fields"><label>Mode de jeu<select name="mode">'+modeOptions(state.mode)+'</select></label>'+
+    '<div class="setup-fields"><label>Mode de jeu<select name="mode">'+localModeOptions(state.mode)+'</select></label>'+
     '<label>Adversaire<select data-field="opponent">'+option('human','Joueurs sur cet appareil',d.opponent)+option('bot','Adversaire virtuel',d.opponent)+'</select></label>'+
     (bot?'<label>Niveau du bot<select data-field="level">'+[1,2,3,4,5].map(n=>option(n,n,d.level)).join('')+'</select></label>':
       '<label>Format<select data-field="format">'+option('solo','Individuel',d.format)+option('team','Équipes',d.format)+'</select></label>')+'</div></section>'+
@@ -248,8 +268,8 @@ function setup() {
     '<div class="setup-player-list">'+people+'</div></section>'+
     '<section class="setup-section setup-rules"><div class="setup-section-head"><span class="eyebrow">03 · FORMAT DU MATCH</span><h3>Règles de la partie</h3><p class="muted">Définis les conditions de victoire.</p></div>'+
     '<div class="setup-fields setup-rules-fields">'+
-    (state.mode==='Cricket'?'<label>Variante Cricket<select data-field="cricketVariant">'+option('standard','Cricket classique',d.cricketVariant||'standard')+option('cut-throat','Cut-Throat Cricket',d.cricketVariant||'standard')+option('no-score','Cricket sans points',d.cricketVariant||'standard')+'</select></label>':'<label>Fin de manche<select data-field="doubleOut">'+option('true','Double sortie',String(d.doubleOut))+option('false','Sortie simple',String(d.doubleOut))+'</select></label>')+
-    '<label>Manches pour gagner<select data-field="legs">'+[1,2,3,5].map(n=>option(n,n,d.legs)).join('')+'</select></label>'+
+    (state.mode==='Cricket'?'<label>Variante Cricket<select data-field="cricketVariant">'+option('standard','Cricket classique',d.cricketVariant||'standard')+option('cut-throat','Cut-Throat Cricket',d.cricketVariant||'standard')+option('no-score','Cricket sans points',d.cricketVariant||'standard')+'</select></label>':state.mode==='Autour du monde'?'<p class="muted">Règle : touche les numéros de 1 à 20 dans l’ordre, puis le bull. Le premier à valider les 21 cibles gagne.</p>':'<label>Fin de manche<select data-field="doubleOut">'+option('true','Double sortie',String(d.doubleOut))+option('false','Sortie simple',String(d.doubleOut))+'</select></label>')+
+    (state.mode==='Autour du monde'?'':'<label>Manches pour gagner<select data-field="legs">'+[1,2,3,5].map(n=>option(n,n,d.legs)).join('')+'</select></label>')+
     '<label>Sets pour gagner<select data-field="sets">'+[1,2,3].map(n=>option(n,n,d.sets)).join('')+'</select></label></div></section>'+
     '<div class="setup-actions"><button class="primary setup-start" type="submit">Commencer la partie</button><button class="secondary" type="button" data-nav="home">Retour</button></div></form>';
 }
@@ -275,9 +295,9 @@ function scoreCards(g) {
       if(g.teams) detail+='<small>'+g.members[i].map((m,j)=>j===g.thrower[i] && g.player===i?'<b>▶ '+esc(m)+'</b>':esc(m)).join(' · ')+'</small>';
       if(g.setsToWin>1) detail+='<small>Sets '+g.sets[i]+' · manches '+g.legs[i]+'</small>';
       else if(g.legsToWin>1) detail+='<small>Manches '+g.legs[i]+' / '+g.legsToWin+'</small>';
-      if(g.mode!=='Cricket') detail+='<small>Moyenne '+matchAverage(g,i)+'</small>';
+      if(!['Cricket','Autour du monde'].includes(g.mode)) detail+='<small>Moyenne '+matchAverage(g,i)+'</small>';
     }
-    return '<div class="score '+(g.player===i?'active':'')+'"><span>'+esc(name)+'</span><strong>'+esc(g.scores[i])+'</strong>'+
+    return '<div class="score '+(g.player===i?'active':'')+'"><span>'+esc(name)+'</span><strong>'+esc(g.mode==='Autour du monde'?g.progress[i]+'/21':g.scores[i])+'</strong>'+
       detail+footballLabel(g.clubs?.[i],g.clubDetails?.[i]||null)+'</div>';
   }).join('')+'</div>';
 }
@@ -291,7 +311,7 @@ function cricketTable(g) {
     '</table></div>';
 }
 function totalEntry(g,canPlay) {
-  if(!g.match || g.mode==='Cricket' || g.winner!=null) return '';
+  if(!g.match || ['Cricket','Autour du monde'].includes(g.mode) || g.winner!=null) return '';
   const off=!canPlay || g.turn.length?'disabled':'';
   return '<form class="panel total" id="total-form"><label>Total de la volée (3 fléchettes)'+
     '<input name="total" type="number" inputmode="numeric" min="0" max="180" placeholder="ex. 60" required '+off+'></label>'+
