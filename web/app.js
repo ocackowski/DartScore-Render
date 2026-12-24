@@ -93,7 +93,9 @@ function gamesPage() {
       '<button class="mode game-mode-card" data-action="setup" data-mode="'+m+'"><span class="badge">X01</span><h3>'+m+'</h3><p>'+
       ['Partie rapide','Le grand classique','Partie longue','Format endurance'][i]+'</p><span class="game-category-link">Jouer →</span></button>').join('')+'</section>'+
     '<div class="section-head"><div><div class="eyebrow">JEU À PART</div><h2>Cricket</h2></div></div>'+
-    '<section class="panel feature game-cricket-card"><div><h3>Cricket</h3><p class="muted">Classique, Cut-Throat ou sans points. La variante se choisit au lancement.</p></div><button class="primary" data-action="setup" data-mode="Cricket">Jouer au Cricket</button></section>';
+    '<section class="panel feature game-cricket-card"><div><h3>Cricket</h3><p class="muted">Classique, Cut-Throat ou sans points. La variante se choisit au lancement.</p></div><button class="primary" data-action="setup" data-mode="Cricket">Jouer au Cricket</button></section>'+
+    '<div class="section-head"><div><div class="eyebrow">JEU DE PRÉCISION</div><h2>Autour du monde</h2></div></div>'+
+    '<section class="panel feature game-cricket-card"><div><h3>Autour du monde</h3><p class="muted">Touche les numéros de 1 à 20 dans l’ordre, puis le bull. Le premier à terminer gagne.</p></div><button class="primary" data-action="setup" data-mode="Autour du monde">Jouer</button></section>';
 }
 function title(kicker,heading,detail) {
   return '<div class="page-title"><div class="eyebrow">'+kicker+'</div><h1>'+heading+'</h1><p class="muted">'+detail+'</p></div>';
