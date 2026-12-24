@@ -26,6 +26,19 @@ function clubToggleVoice() {
   try {localStorage.setItem('dartClubVoice',String(clubVoice));} catch (_) {}
   if(clubVoice) clubSpeak('Annonces vocales activées');
 }
+function clubTrainingPage() {
+  const groups=[
+    {title:'Précision',detail:'Enchaîne les secteurs dans l’ordre.',modes:['Horloge','Tour du monde','Segments']},
+    {title:'Doubles et sorties',detail:'Travaille les doubles et les fins de partie.',modes:['Bob’s 27','121 Checkout']},
+    {title:'Scoring',detail:'Améliore ton total et ta régularité.',modes:['Count Up','Shanghai','Bermuda']},
+    {title:'Défis',detail:'Mets tes réflexes à l’épreuve.',modes:['Gotcha','Killer']}
+  ];
+  return title('PROGRESSER','Mode entraînement','Choisis un exercice et joue à ton rythme.')+
+    '<p class="muted training-intro">Les exercices se jouent en local. Tes résultats restent sur cet appareil.</p>'+
+    groups.map(group=>'<section class="training-group"><div class="training-group-head"><h2>'+group.title+'</h2><p class="muted">'+group.detail+'</p></div><div class="training-mode-grid">'+
+      group.modes.map(mode=>'<button class="mode training-mode" data-action="practice" data-mode="'+esc(mode)+'"><span class="badge">◎</span><h3>'+esc(mode)+'</h3><p>'+esc(clubModes[mode])+'</p><span class="training-launch">Lancer l’exercice →</span></button>').join('')+
+      '</div></section>').join('');
+}
 function clubLibrary() {
   return title('DART SCORE CLUB','Jeux et entraînements','Choisis une activité locale ou un adversaire virtuel.')+
     '<section class="panel feature"><div><h3>Annonces vocales</h3><p class="muted">Voix française du navigateur.</p></div>'+
