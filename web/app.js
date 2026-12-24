@@ -424,6 +424,7 @@ document.addEventListener('click',async event=>{
     }
     case 'leaderboard-wins': clubLeaderboardSort='wins'; render(); break;
     case 'leaderboard-average': clubLeaderboardSort='average'; render(); break;
+    case 'leaderboard-consistency': clubLeaderboardSort='consistency'; render(); break;
     case 'leave': if (leave()) render(); break;
     case 'resume': connect('resume'); break;
     case 'copy':
