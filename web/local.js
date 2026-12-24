@@ -53,8 +53,11 @@ function matchHit(g,n,m,label) {
   // Compte directement le multiplicateur de chaque fléchette.
   if(m===3) g.turnTriples=(g.turnTriples||0)+1;
   const finishTurn = () => {
-    g.lastTripleCount = g.turnTriples || 0;
-    g.tripleEvent = (g.tripleEvent || 0) + 1;
+    // La célébration est déclenchée uniquement après la 3e fléchette.
+    if(g.turn.length===3) {
+      g.lastTripleCount = g.turnTriples || 0;
+      g.tripleEvent = (g.tripleEvent || 0) + 1;
+    }
     g.turnTriples=0;
   };
   if(g.mode==='Cricket') {
