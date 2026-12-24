@@ -61,7 +61,7 @@ function createMatch(config, starter=0) {
   const zero=()=>Array(n).fill(0);
   return {
     match:true, config, mode:config.mode, teams:!!config.teams, bot:config.bot||0,
-    doubleOut:config.doubleOut!==false, legsToWin:config.legsToWin||1, setsToWin:config.setsToWin||1,
+    doubleOut:config.doubleOut!==false, cricketVariant:config.cricketVariant||'standard', legsToWin:config.legsToWin||1, setsToWin:config.setsToWin||1,
     names:config.sides.map(s=>s.name), members:config.sides.map(s=>[...s.members]),
     clubs:config.sides.map(s=>s.club||''), clubDetails:config.sides.map(s=>s.clubDetails||null),
     scores:config.sides.map(()=>x01?Number(config.mode):0),
@@ -117,14 +117,17 @@ function matchHit(g,n,m,label) {
     if(i>=0) {
       const sum=g.marks[p][i]+m;
       g.marks[p][i]=Math.min(3,sum);
-      if(sum>3 && g.marks.some((marks,s)=>s!==p && marks[i]<3)) g.scores[p]+=(sum-3)*n;
+      if(sum>3 && g.cricketVariant!=='no-score') {
+        const excess=(sum-3)*n;
+        if(g.cricketVariant==='cut-throat') g.marks.forEach((marks,s)=>{if(s!==p && marks[i]<3) g.scores[s]+=excess;});
+        else if(g.marks.some((marks,s)=>s!==p && marks[i]<3)) g.scores[p]+=(sum-3)*n;
+      }
     }
     // Le Cricket se gagne en fermant les 7 cibles avec un score au
     // moins égal à celui de tous les adversaires. Si plusieurs joueurs
     // ont fermé, le meilleur score départage les joueurs.
-    const best=Math.max(...g.scores);
-    const order=[p,...g.names.map((_,s)=>s).filter(s=>s!==p)];
-    const winner=order.find(s=>g.marks[s].every(v=>v===3) && g.scores[s]>=best);
+    const order=[p,...g.names.map((_,s)=>s=>s).filter(s=>s!==p)];
+    const winner=order.find(s=>g.marks[s].every(v=>v===3) && (g.cricketVariant==='cut-throat'?g.scores[s]<=Math.min(...g.scores.filter((_,i)=>i!==s)):g.scores[s]>=Math.max(...g.scores)));
     if(winner!==undefined) {finishTurn(); matchWinLeg(g,winner); return;}
   } else {
     const left=g.scores[p]-n*m;
@@ -164,7 +167,7 @@ function matchRecordRow(g) {
 
 /* ---------- Réglages de partie ---------- */
 function defaultSetup() {
-  return {format:'solo',opponent:'human',level:2,doubleOut:true,legs:1,sets:1,
+  return {format:'solo',opponent:'human',level:2,doubleOut:true,cricketVariant:'standard',legs:1,sets:1,
     players:[{name:'',club:''},{name:'',club:''}],
     teams:[{name:'Équipe 1',club:'',members:['','']},{name:'Équipe 2',club:'',members:['','']}]};
 }
@@ -203,7 +206,7 @@ function configFromSetup(data,mode) {
     sides=players.map((p,i)=>({name:names[i],members:[names[i]],club:p.club,clubDetails:details(p.club)}));
     if(bot) sides.push({name:'Adversaire virtuel',members:['Adversaire virtuel'],club:''});
   }
-  return {mode,teams,bot,sides,doubleOut:!!data.doubleOut,legsToWin:Number(data.legs),setsToWin:Number(data.sets)};
+  return {mode,teams,bot,sides,doubleOut:!!data.doubleOut,cricketVariant:data.cricketVariant||'standard',legsToWin:Number(data.legs),setsToWin:Number(data.sets)};
 }
 
 /* ---------- Écrans ---------- */
@@ -245,7 +248,7 @@ function setup() {
     '<div class="setup-player-list">'+people+'</div></section>'+
     '<section class="setup-section setup-rules"><div class="setup-section-head"><span class="eyebrow">03 · FORMAT DU MATCH</span><h3>Règles de la partie</h3><p class="muted">Définis les conditions de victoire.</p></div>'+
     '<div class="setup-fields setup-rules-fields">'+
-    (state.mode!=='Cricket'?'<label>Fin de manche<select data-field="doubleOut">'+option('true','Double sortie',String(d.doubleOut))+option('false','Sortie simple',String(d.doubleOut))+'</select></label>':'')+
+    (state.mode==='Cricket'?'<label>Variante Cricket<select data-field="cricketVariant">'+option('standard','Cricket classique',d.cricketVariant||'standard')+option('cut-throat','Cut-Throat Cricket',d.cricketVariant||'standard')+option('no-score','Cricket sans points',d.cricketVariant||'standard')+'</select></label>':'<label>Fin de manche<select data-field="doubleOut">'+option('true','Double sortie',String(d.doubleOut))+option('false','Sortie simple',String(d.doubleOut))+'</select></label>')+
     '<label>Manches pour gagner<select data-field="legs">'+[1,2,3,5].map(n=>option(n,n,d.legs)).join('')+'</select></label>'+
     '<label>Sets pour gagner<select data-field="sets">'+[1,2,3].map(n=>option(n,n,d.sets)).join('')+'</select></label></div></section>'+
     '<div class="setup-actions"><button class="primary setup-start" type="submit">Commencer la partie</button><button class="secondary" type="button" data-nav="home">Retour</button></div></form>';
@@ -355,6 +358,7 @@ if(typeof document!=='undefined') {
     else if(field==='teamClub') setupData.teams[i].club=value;
     else if(field==='member') setupData.teams[i].members[j]=value;
     else if(field==='doubleOut') setupData.doubleOut=value==='true';
+    else if(field==='cricketVariant') setupData.cricketVariant=value;
     else setupData[field]=value;
     if(field==='club') rememberPlayerClub(setupData.players[i]?.name,value);
     saveSetup();
