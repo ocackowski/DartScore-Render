@@ -30,7 +30,9 @@ function checkoutSolutions(score,doubleOut=true) {
     if(last) add([first,second,last]);
   }
   const rank=route=>route.slice(0,-1).reduce((sum,d)=>sum+d.rank,0)*100+route.reduce((sum,d)=>sum+d.rank,0);
-  found.sort((a,b)=>a.length-b.length||rank(a)-rank(b)||a.map(d=>d.label).join(' ').localeCompare(b.map(d=>d.label).join(' ')));
+  const comfortableDoubles=['D20','D16','D18','D12','D10','D8','D tops','D14','D6','D4','D2','Bull'];
+  const finishComfort=route=>doubleOut?Math.max(0,comfortableDoubles.indexOf(route[route.length-1].label)):0;
+  found.sort((a,b)=>a.length-b.length||finishComfort(a)-finishComfort(b)||rank(a)-rank(b)||a.map(d=>d.label).join(' ').localeCompare(b.map(d=>d.label).join(' ')));
   const unique=[],seen=new Set();
   for(const route of found) {
     const signature=route.map(d=>d.label).join(' ');
@@ -48,7 +50,9 @@ function checkoutAssistant(g) {
   const title=doubleOut?'Sortie en double':'Sortie libre';
   if(!solutions.length) return '<section class="checkout-assistant"><div class="checkout-head"><span>🎯 ASSISTANT CHECKOUT</span><b>'+score+'</b></div><p class="checkout-unavailable">'+(doubleOut&&score===1?'Impossible de terminer sur 1 point.':'Aucune sortie possible en trois fléchettes.')+'</p></section>';
   const labels=solutions.map((route,i)=>'<div class="checkout-route '+(i===0?'recommended':'')+'"><span class="checkout-route-label">'+(i===0?'Conseillée':'Alternative '+i)+'</span><div class="checkout-darts">'+route.map((dart,j)=>'<span class="checkout-dart">'+dart.label+'</span>').join('<span class="checkout-arrow">›</span>')+'</div></div>').join('');
-  return '<section class="checkout-assistant"><div class="checkout-head"><span>🎯 ASSISTANT CHECKOUT</span><b>'+score+'</b></div><p class="checkout-rule">'+title+' · '+(solutions[0].length===1?'1 fléchette':solutions[0].length+' fléchettes')+'</p>'+labels+'</section>';
+  const finish=solutions[0][solutions[0].length-1];
+  const advice=doubleOut?'Conseil : termine sur '+finish.label+', un double de référence privilégié pour sa régularité.':'Conseil : vise la combinaison la plus simple à réaliser.';
+  return '<section class="checkout-assistant"><div class="checkout-head"><span>🎯 ASSISTANT CHECKOUT</span><b>'+score+'</b></div><p class="checkout-rule">'+title+' · '+(solutions[0].length===1?'1 fléchette':solutions[0].length+' fléchettes')+'</p>'+labels+'<p class="checkout-advice">'+advice+'</p></section>';
 }
 
 /* ---------- Règles (sans affichage) ---------- */
