@@ -223,7 +223,7 @@ function configFromSetup(data,mode) {
     sides=players.map((p,i)=>({name:names[i],members:[names[i]],club:p.club,clubDetails:details(p.club)}));
     if(bot) sides.push({name:'Adversaire virtuel',members:['Adversaire virtuel'],club:''});
   }
-  return {mode,teams,bot,sides,doubleOut:!!data.doubleOut,cricketVariant:data.cricketVariant||'standard',legsToWin:Number(data.legs),setsToWin:Number(data.sets)};
+  return {mode,teams,bot,sides,doubleOut:!!data.doubleOut,cricketVariant:data.cricketVariant||'standard',legsToWin:mode==='Autour du monde'?1:Number(data.legs),setsToWin:mode==='Autour du monde'?1:Number(data.sets)};
 }
 
 /* ---------- Écrans ---------- */
@@ -269,8 +269,7 @@ function setup() {
     '<section class="setup-section setup-rules"><div class="setup-section-head"><span class="eyebrow">03 · FORMAT DU MATCH</span><h3>Règles de la partie</h3><p class="muted">Définis les conditions de victoire.</p></div>'+
     '<div class="setup-fields setup-rules-fields">'+
     (state.mode==='Cricket'?'<label>Variante Cricket<select data-field="cricketVariant">'+option('standard','Cricket classique',d.cricketVariant||'standard')+option('cut-throat','Cut-Throat Cricket',d.cricketVariant||'standard')+option('no-score','Cricket sans points',d.cricketVariant||'standard')+'</select></label>':state.mode==='Autour du monde'?'<p class="muted">Règle : touche les numéros de 1 à 20 dans l’ordre, puis le bull. Le premier à valider les 21 cibles gagne.</p>':'<label>Fin de manche<select data-field="doubleOut">'+option('true','Double sortie',String(d.doubleOut))+option('false','Sortie simple',String(d.doubleOut))+'</select></label>')+
-    (state.mode==='Autour du monde'?'':'<label>Manches pour gagner<select data-field="legs">'+[1,2,3,5].map(n=>option(n,n,d.legs)).join('')+'</select></label>')+
-    '<label>Sets pour gagner<select data-field="sets">'+[1,2,3].map(n=>option(n,n,d.sets)).join('')+'</select></label></div></section>'+
+    (state.mode==='Autour du monde'?'':'<label>Manches pour gagner<select data-field="legs">'+[1,2,3,5].map(n=>option(n,n,d.legs)).join('')+'</select></label><label>Sets pour gagner<select data-field="sets">'+[1,2,3].map(n=>option(n,n,d.sets)).join('')+'</select></label>')+'</div></section>'+
     '<div class="setup-actions"><button class="primary setup-start" type="submit">Commencer la partie</button><button class="secondary" type="button" data-nav="home">Retour</button></div></form>';
 }
 function startMatch(g) {
