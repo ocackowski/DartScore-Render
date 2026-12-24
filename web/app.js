@@ -6,6 +6,8 @@ const state = {
   socket:null, ready:false, busy:false, message:'', multiplier:1, undo:[], pending:false, tripleCelebration:0, tripleDartAnimation:0, tripleDartQueue:[], tripleDartBusy:false, tripleCelebrationPending:0, tripleDartsThisTurn:0
 };
 const ONLINE_SESSION_KEY = 'dartScoreOnlineSession';
+let tripleAnimationsEnabled = true;
+try { tripleAnimationsEnabled = localStorage.getItem('dartScoreTripleAnimations') !== 'off'; } catch (_) {}
 try {
   const saved = JSON.parse(sessionStorage.getItem(ONLINE_SESSION_KEY) || 'null');
   if (saved && /^[A-Z0-9]{6}$/.test(saved.room) &&
@@ -61,6 +63,12 @@ function hitLabel(n,m) {
 }
 function notice() {
   return state.message ? '<div class="notice" role="status">'+esc(state.message)+'</div>' : '';
+}
+function settingsPage() {
+  return title('PRÉFÉRENCES','Réglages','Personnalise ton expérience de jeu.')+
+    '<section class="panel form"><div class="feature"><div><h3>Animations des triples</h3><p class="muted">Afficher ou masquer les animations à chaque triple.</p></div>'+
+    '<button class="'+(tripleAnimationsEnabled?'primary':'secondary')+'" data-action="toggle-triple-animations">'+(tripleAnimationsEnabled?'Activées':'Désactivées')+'</button></div>'+
+    '<p class="muted">Ce réglage est enregistré sur cet appareil.</p></section>';
 }
 function home() {
   return '<section class="hero"><div><div class="eyebrow">DART SCORE CLUB</div><h1>À toi de jouer.</h1>'+
@@ -177,7 +185,7 @@ function gamePage() {
     (g.winner!=null?'<button class="secondary" data-action="leave">Terminer</button>':'')+'</div></div></div>';
 }
 function render() {
-  app.innerHTML=state.page==='home'?home():state.page==='setup'?setup():state.page==='history'?historyPage():
+  app.innerHTML=state.page==='home'?home():state.page==='settings'?settingsPage():state.page==='setup'?setup():state.page==='history'?historyPage():
     state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='stats'?clubStats():state.page==='leaderboard'?clubLeaderboard():state.page==='clubspace'?clubClubSpace():state.page==='clubplayers'?clubPlayersPage():state.page==='playerdetail'?clubPlayerDetail():state.page==='tournaments'?clubTournamentPage():
     state.page==='profile'?footballProfilePage():gamePage();
   document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',
@@ -369,7 +377,7 @@ document.addEventListener('click',async event=>{
   if (event.target.closest('#brand')) {navigate('home'); return;}
   const b=event.target.closest('[data-action]'); if (!b || b.disabled) return;
   switch (b.dataset.action) {
-    case 'setup': state.mode=b.dataset.mode; setupData.opponent='human'; state.page='setup'; state.message=''; render(); break;
+    case 'toggle-triple-animations':\n      tripleAnimationsEnabled = !tripleAnimationsEnabled;\n      try { localStorage.setItem('dartScoreTripleAnimations', tripleAnimationsEnabled ? 'on' : 'off'); } catch (_) {}\n      state.tripleDartQueue=[]; state.tripleDartBusy=false; state.tripleDartAnimation=0; state.tripleCelebration=0; state.tripleCelebrationPending=0;\n      render(); break;\n    case 'setup': state.mode=b.dataset.mode; setupData.opponent='human'; state.page='setup'; state.message=''; render(); break;
     case 'mult': state.multiplier=Number(b.dataset.value); render(); break;
     case 'hit': play(Number(b.dataset.n),state.multiplier); break;
     case 'bull': play(25,state.multiplier); break;
