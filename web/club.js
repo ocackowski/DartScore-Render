@@ -84,6 +84,12 @@ function clubScheduleBot() {
     let aim=[20,3];
     if(g.mode==='Autour du monde') {
       aim=[g.progress[1]>=20?25:g.progress[1]+1,1];
+    } else if(g.mode==='Killer') {
+      if(!g.killerActive[1]) aim=[g.killerTargets[1],2];
+      else {
+        const victim=g.lives.map((v,i)=>i!==1&&v>0?i:-1).filter(i=>i>=0).sort((x,y)=>g.lives[x]-g.lives[y])[0];
+        if(victim!=null) aim=[g.killerTargets[victim],2];
+      }
     } else if(g.mode==='Cricket') {
       const i=g.marks[1].findIndex(x=>x<3);
       if(i>=0) aim=[cricket[i],cricket[i]===25?2:3];
@@ -104,7 +110,7 @@ function clubScheduleBot() {
 function clubHint(g) {
   if(state.online || g.winner!=null || g.doubleOut===false) return '';
   if(g.practice) return '<div class="turn">'+esc(clubInstruction(g))+'</div>';
-  if(g.mode==='Cricket' || g.mode==='Autour du monde' || g.scores[g.player]>170) return '';
+  if(g.mode==='Cricket' || g.mode==='Autour du monde' || g.mode==='Killer' || g.scores[g.player]>170) return '';
   const route=clubCheckout(g.scores[g.player],3-g.turn.length);
   return '<p class="checkout">Sortie suggérée · '+(route?route.map(h=>hitLabel(...h)).join(' → '):'Impossible sur les fléchettes restantes')+'</p>';
 }
