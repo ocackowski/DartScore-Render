@@ -88,7 +88,8 @@ function home() {
     '<button class="primary" data-nav="library">Explorer</button></section>'+
     '<section class="panel feature"><div><div class="eyebrow">TOURNOIS</div><h3>Organiser une compétition</h3><p class="muted">Créer un tournoi et inscrire les joueurs.</p></div><button class="primary" data-nav="tournaments">Ouvrir</button></section>'+
     '<section class="panel feature"><div><div class="eyebrow">MULTIJOUEUR</div><h3>Jouer avec un ami</h3><p class="muted">Crée un salon et partage le code.</p></div>'+
-    '<button class="secondary" data-nav="online">En ligne</button></section>';
+    '<button class="secondary" data-nav="online">En ligne</button></section>'+
+    '<section class="panel feature"><div><div class="eyebrow">PERSONNALISATION</div><h3>Réglages</h3><p class="muted">Gérer les animations du jeu.</p></div><button class="secondary" data-nav="settings">Ouvrir</button></section>';
 }
 function title(kicker,heading,detail) {
   return '<div class="page-title"><div class="eyebrow">'+kicker+'</div><h1>'+heading+'</h1><p class="muted">'+detail+'</p></div>';
@@ -139,11 +140,12 @@ function showNextTripleDart() {
   }, 760);
 }
 function showTripleDartAnimation(index) {
+  if (!tripleAnimationsEnabled) return;
   state.tripleDartQueue.push(Math.min(3, index));
   showNextTripleDart();
 }
 function showTripleCelebration(count) {
-  if (!count) return;
+  if (!count || !tripleAnimationsEnabled) return;
   if (state.tripleDartBusy || state.tripleDartQueue.length) {
     state.tripleCelebrationPending = count;
     return;
