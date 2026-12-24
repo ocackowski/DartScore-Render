@@ -97,7 +97,9 @@ function gamesPage() {
     '<div class="section-head"><div><div class="eyebrow">JEU DE PRÉCISION</div><h2>Autour du monde</h2></div></div>'+
     '<section class="panel feature game-cricket-card"><div><h3>Autour du monde</h3><p class="muted">Touche les numéros de 1 à 20 dans l’ordre, puis le bull. Le premier à terminer gagne.</p></div><button class="primary" data-action="setup" data-mode="Autour du monde">Jouer</button></section>'+
     '<div class="section-head"><div><div class="eyebrow">JEU D’ÉLIMINATION</div><h2>Killer</h2></div></div>'+
-    '<section class="panel feature game-cricket-card"><div><h3>Killer</h3><p class="muted">Trouve ton double, deviens Killer et élimine tes adversaires. 3 vies par joueur.</p></div><button class="primary" data-action="setup" data-mode="Killer">Jouer au Killer</button></section>';
+    '<section class="panel feature game-cricket-card"><div><h3>Killer</h3><p class="muted">Trouve ton double, deviens Killer et élimine tes adversaires. 3 vies par joueur.</p></div><button class="primary" data-action="setup" data-mode="Killer">Jouer au Killer</button></section>'+
+    '<div class="section-head"><div><div class="eyebrow">JEU DE SCORE</div><h2>Shanghai</h2></div></div>'+
+    '<section class="panel feature game-cricket-card"><div><h3>Shanghai</h3><p class="muted">7 manches, une cible par manche. Réussis simple, double et triple sur le même numéro pour gagner immédiatement.</p></div><button class="primary" data-action="setup" data-mode="Shanghai">Jouer à Shanghai</button></section>';
 }
 function title(kicker,heading,detail) {
   return '<div class="page-title"><div class="eyebrow">'+kicker+'</div><h1>'+heading+'</h1><p class="muted">'+detail+'</p></div>';
