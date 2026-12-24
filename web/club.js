@@ -84,6 +84,9 @@ function clubScheduleBot() {
     let aim=[20,3];
     if(g.mode==='Autour du monde') {
       aim=[g.progress[1]>=20?25:g.progress[1]+1,1];
+    } else if(g.mode==='Shanghai') {
+      const target=g.round, marks=g.shanghaiMarks[1], missing=marks.findIndex(v=>!v);
+      aim=[target,missing<0?1:missing+1];
     } else if(g.mode==='Killer') {
       if(!g.killerActive[1]) aim=[g.killerTargets[1],2];
       else {
@@ -110,7 +113,7 @@ function clubScheduleBot() {
 function clubHint(g) {
   if(state.online || g.winner!=null || g.doubleOut===false) return '';
   if(g.practice) return '<div class="turn">'+esc(clubInstruction(g))+'</div>';
-  if(g.mode==='Cricket' || g.mode==='Autour du monde' || g.mode==='Killer' || g.scores[g.player]>170) return '';
+  if(g.mode==='Cricket' || g.mode==='Autour du monde' || g.mode==='Killer' || g.mode==='Shanghai' || g.scores[g.player]>170) return '';
   const route=clubCheckout(g.scores[g.player],3-g.turn.length);
   return '<p class="checkout">Sortie suggérée · '+(route?route.map(h=>hitLabel(...h)).join(' → '):'Impossible sur les fléchettes restantes')+'</p>';
 }
