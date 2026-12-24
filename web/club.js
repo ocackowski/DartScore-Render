@@ -579,6 +579,9 @@ let clubTournamentMatches=[];
 let clubTournamentUserId='';
 let clubTournamentStatus='idle';
 let clubTournamentError='';
+let clubTournamentSelectedId='';
+let clubTournamentTab='overview';
+let clubTournamentCreateOpen=false;
 async function clubLoadTournaments() {
   if(clubTournamentStatus==='loading') return;
   clubTournamentStatus='loading'; render();
@@ -617,27 +620,43 @@ function clubTournamentStandings(tournamentId,players) {
   return [...rows.values()].sort((a,b)=>b.points-a.points||((b.for-b.against)-(a.for-a.against))||b.for-a.for||a.name.localeCompare(b.name,'fr'));
 }
 function clubTournamentPage() {
-  if(clubTournamentStatus==='idle') {setTimeout(clubLoadTournaments,0); return title('DART SCORE CLUB','Tournois','Organise des compétitions et retrouve les inscrits.')+'<section class="panel"><p class="muted">Chargement des tournois…</p></section>';}
+  if(clubTournamentStatus==='idle') {setTimeout(clubLoadTournaments,0); return title('DART SCORE CLUB','Tournois','Retrouve et organise les compétitions du club.')+'<section class="panel"><p class="muted">Chargement des tournois…</p></section>';}
   if(clubTournamentStatus==='loading') return title('DART SCORE CLUB','Tournois','Chargement…')+'<section class="panel"><p class="muted">Chargement des tournois…</p></section>';
   if(clubTournamentStatus==='login') return title('DART SCORE CLUB','Tournois','Connecte-toi pour créer et consulter les compétitions.')+'<section class="panel"><p class="muted">Ouvre « Mon compte » puis reviens ici.</p></section>';
+  const selected=clubTournaments.find(t=>t.id===clubTournamentSelectedId);
+  const createForm=clubTournamentCreateOpen?'<form class="panel form tournament-create-form" id="club-tournament-form"><div class="section-head"><h2>Nouveau tournoi</h2><button class="secondary small" type="button" data-action="tournament-create-toggle">Fermer</button></div><label>Nom du tournoi<input name="name" maxlength="60" required placeholder="Ex. Tournoi du club"></label><label>Date<input name="date" type="date" required></label><label>Format<select name="format"><option value="Élimination directe">Élimination directe</option><option value="Championnat">Championnat</option><option value="Amical">Amical</option></select></label><label>Joueurs inscrits<textarea name="players" rows="4" maxlength="2000" placeholder="Un joueur par ligne" required></textarea></label><button class="primary" type="submit">Créer le tournoi</button></form>':'';
   const list=clubTournaments.map(t=>{
     const players=Array.isArray(t.players)?t.players:[];
     const matches=clubTournamentMatches.filter(m=>m.tournament_id===t.id);
+    const played=matches.filter(m=>m.status==='completed').length;
     const label=t.status==='completed'?'Terminé':t.status==='in_progress'?'En cours':'À venir';
-    const matchList=matches.map(m=>'<form class="history-item" id="club-match-score-form" data-match="'+esc(m.id)+'"><div><b>'+esc(m.player1)+' – '+esc(m.player2)+'</b><p class="muted">'+(m.status==='completed'?'Terminé · '+esc(m.winner):'Match à jouer')+'</p></div><div style="display:flex;align-items:center;gap:6px"><input aria-label="Score de '+esc(m.player1)+'" name="score1" type="number" min="0" max="999" value="'+Number(m.score1||0)+'" required style="width:58px"><span>–</span><input aria-label="Score de '+esc(m.player2)+'" name="score2" type="number" min="0" max="999" value="'+Number(m.score2||0)+'" required style="width:58px"><button class="secondary small" type="submit">Enregistrer</button></div></form>').join('');
-    const standings=clubTournamentStandings(t.id,players);
-    const ranking=standings.some(p=>p.played)?'<h3>Classement</h3>'+standings.map((p,i)=>'<div class="history-item"><b>'+(i+1)+'. '+esc(p.name)+'</b><span>'+p.points+' pts · '+p.wins+' V · '+p.draws+' N · '+p.losses+' D · diff. '+(p.for-p.against)+'</span></div>').join(''):'';
-    const knockout=t.format==='Élimination directe';
-    const currentRound=matches.length?Math.max(...matches.map(m=>Number(m.round_number)||1)):0;
-    const roundMatches=matches.filter(m=>Number(m.round_number)===currentRound);
-    const roundWinners=new Set(roundMatches.map(m=>String(m.winner||'').trim()).filter(w=>w && w!=='Égalité'));
-    const canAdvance=t.status!=='completed' && knockout && matches.length>0 && roundMatches.length>0 && roundMatches.every(m=>m.status==='completed') && roundWinners.size>=1;
-    const generate=matches.length?'':'<button class="secondary" data-action="tournament-generate" data-id="'+esc(t.id)+'">Générer les matchs</button>';
-    const advance=canAdvance?'<button class="primary" data-action="tournament-next-round" data-id="'+esc(t.id)+'">'+(roundWinners.size===1?'Terminer le tournoi':'Générer le tour suivant')+'</button>':'';
-    return '<article class="panel"><div class="history-item"><div><h3>'+esc(t.name)+'</h3><p class="muted">'+(t.tournament_date?new Date(t.tournament_date+'T12:00:00').toLocaleDateString('fr-FR'):'Date à définir')+' · '+esc(t.format)+'</p><p>'+players.map(esc).join(' · ')+'</p>'+(t.winner?'<p class="muted">Vainqueur : '+esc(t.winner)+'</p>':'')+'</div><div><b>'+label+'</b>'+(t.status!=='completed'?'<button class="secondary small" data-action="tournament-status" data-id="'+esc(t.id)+'" data-status="'+(t.status==='planned'?'in_progress':'completed')+'">'+(t.status==='planned'?'Démarrer':'Terminer')+'</button>':'')+'</div></div><div class="section-head"><h3>Matchs</h3>'+generate+'</div>'+(matchList||'<p class="muted">Aucun match généré.</p>')+advance+ranking+'</article>';
+    const date=t.tournament_date?new Date(t.tournament_date+'T12:00:00').toLocaleDateString('fr-FR'):'Date à définir';
+    return '<button type="button" class="tournament-list-card" data-action="tournament-open" data-id="'+esc(t.id)+'"><span class="tournament-card-main"><b>'+esc(t.name)+'</b><span class="muted">'+date+' · '+esc(t.format)+'</span><span class="muted">'+players.length+' joueur'+(players.length>1?'s':'')+' · '+played+'/'+matches.length+' matchs joués</span></span><span class="tournament-card-side"><span class="tournament-status '+(t.status==='completed'?'is-done':t.status==='in_progress'?'is-live':'')+'">'+label+'</span><span class="tournament-arrow">›</span></span></button>';
   }).join('');
-  return title('DART SCORE CLUB','Tournois','Saisis les scores : le classement se met à jour automatiquement.')+
+  if(!selected) return title('DART SCORE CLUB','Tournois','Toutes tes compétitions au même endroit.')+
     (clubTournamentStatus==='error'?'<section class="panel"><p class="muted">'+esc(clubTournamentError)+'</p><button class="secondary" data-action="tournament-refresh">Réessayer</button></section>':'')+
-    '<form class="panel form" id="club-tournament-form"><h2>Créer un tournoi</h2><label>Nom du tournoi<input name="name" maxlength="60" required placeholder="Ex. Tournoi du club"></label><label>Date<input name="date" type="date" required></label><label>Format<select name="format"><option value="Élimination directe">Élimination directe</option><option value="Championnat">Championnat</option><option value="Amical">Amical</option></select></label><label>Joueurs inscrits<textarea name="players" rows="5" maxlength="2000" placeholder="Un joueur par ligne" required></textarea></label><button class="primary" type="submit">Créer le tournoi</button></form>'+
-    '<div class="section-head"><h2>Compétitions</h2><button class="secondary" data-action="tournament-refresh">Actualiser</button></div><section class="panel">'+(list||'<p class="muted">Aucun tournoi pour le moment.</p>')+'</section>';
+    '<div class="tournament-toolbar"><div><h2>Mes tournois</h2><p class="muted">Consulte les compétitions ou crée-en une nouvelle.</p></div><button class="primary" data-action="tournament-create-toggle">'+(clubTournamentCreateOpen?'Fermer':'＋ Créer un tournoi')+'</button></div>'+createForm+
+    '<section class="panel tournament-list">'+(list||'<div class="tournament-empty"><b>Aucun tournoi pour le moment</b><p class="muted">Crée ton premier tournoi pour commencer.</p></div>')+'</section>';
+  const t=selected, players=Array.isArray(t.players)?t.players:[], matches=clubTournamentMatches.filter(m=>m.tournament_id===t.id);
+  const label=t.status==='completed'?'Terminé':t.status==='in_progress'?'En cours':'À venir';
+  const currentRound=matches.length?Math.max(...matches.map(m=>Number(m.round_number)||1)):0;
+  const roundMatches=matches.filter(m=>Number(m.round_number)===currentRound);
+  const roundWinners=new Set(roundMatches.map(m=>String(m.winner||'').trim()).filter(w=>w&&w!=='Égalité'));
+  const canAdvance=t.status!=='completed'&&t.format==='Élimination directe'&&matches.length>0&&roundMatches.length>0&&roundMatches.every(m=>m.status==='completed')&&roundWinners.size>=1;
+  const generate=matches.length?'':'<button class="secondary" data-action="tournament-generate" data-id="'+esc(t.id)+'">Générer les matchs</button>';
+  const advance=canAdvance?'<button class="primary" data-action="tournament-next-round" data-id="'+esc(t.id)+'">'+(roundWinners.size===1?'Terminer le tournoi':'Générer le tour suivant')+'</button>':'';
+  const tabs='<div class="tournament-tabs"><button data-action="tournament-tab" data-tab="overview" class="'+(clubTournamentTab==='overview'?'active':'')+'">Vue d’ensemble</button><button data-action="tournament-tab" data-tab="matches" class="'+(clubTournamentTab==='matches'?'active':'')+'">Matchs <span>'+matches.length+'</span></button><button data-action="tournament-tab" data-tab="ranking" class="'+(clubTournamentTab==='ranking'?'active':'')+'">Classement</button></div>';
+  let content='';
+  if(clubTournamentTab==='overview') {
+    const played=matches.filter(m=>m.status==='completed').length;
+    content='<section class="panel tournament-overview"><div class="tournament-overview-grid"><div><span class="muted">Statut</span><b>'+label+'</b></div><div><span class="muted">Joueurs</span><b>'+players.length+'</b></div><div><span class="muted">Matchs joués</span><b>'+played+' / '+matches.length+'</b></div></div><h3>Participants</h3><div class="tournament-player-chips">'+players.map(p=>'<span>'+esc(p)+'</span>').join('')+'</div>'+(t.winner?'<p class="tournament-winner">🏆 Vainqueur : <b>'+esc(t.winner)+'</b></p>':'')+'<div class="tournament-actions">'+generate+(t.status!=='completed'?'<button class="secondary" data-action="tournament-status" data-id="'+esc(t.id)+'" data-status="'+(t.status==='planned'?'in_progress':'completed')+'">'+(t.status==='planned'?'Démarrer le tournoi':'Terminer le tournoi')+'</button>':'')+'</div></section>';
+  } else if(clubTournamentTab==='matches') {
+    const matchList=matches.map(m=>'<form class="history-item tournament-match" id="club-match-score-form" data-match="'+esc(m.id)+'"><div class="tournament-match-info"><b>'+esc(m.player1)+' – '+esc(m.player2)+'</b><p class="muted">Tour '+(Number(m.round_number)||1)+' · '+(m.status==='completed'?'Terminé':'À jouer')+'</p></div><div class="tournament-score-fields"><input aria-label="Score de '+esc(m.player1)+'" name="score1" type="number" min="0" max="999" value="'+Number(m.score1||0)+'" required><span>–</span><input aria-label="Score de '+esc(m.player2)+'" name="score2" type="number" min="0" max="999" value="'+Number(m.score2||0)+'" required><button class="secondary small" type="submit">OK</button></div></form>').join('');
+    content='<section class="panel tournament-match-list">'+(matchList||'<p class="muted">Aucun match généré pour le moment.</p>')+advance+'</section>';
+  } else {
+    const standings=clubTournamentStandings(t.id,players);
+    const ranking=standings.some(p=>p.played)?standings.map((p,i)=>'<div class="tournament-ranking-row"><b class="tournament-rank">'+(i+1)+'</b><b class="tournament-rank-name">'+esc(p.name)+'</b><span>'+p.points+' pts</span><span class="muted">'+p.wins+' V · '+p.draws+' N · '+p.losses+' D</span><span class="muted">Diff. '+(p.for-p.against)+'</span></div>').join(''):'<p class="muted">Le classement apparaîtra après les premiers matchs.</p>';
+    content='<section class="panel tournament-ranking">'+ranking+'</section>';
+  }
+  return title('DART SCORE CLUB','Tournois','Gère cette compétition sans encombrer l’écran.')+'<button class="tournament-back" data-action="tournament-back">‹ Tous les tournois</button><section class="tournament-detail-head"><div><h2>'+esc(t.name)+'</h2><p class="muted">'+(t.tournament_date?new Date(t.tournament_date+'T12:00:00').toLocaleDateString('fr-FR'):'Date à définir')+' · '+esc(t.format)+'</p></div><span class="tournament-status '+(t.status==='completed'?'is-done':t.status==='in_progress'?'is-live':'')+'">'+label+'</span></section>'+tabs+content;
 }
