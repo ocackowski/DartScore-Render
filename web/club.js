@@ -299,6 +299,26 @@ function clubProgressChart() {
   const svg='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Progression de la moyenne sur trois fléchettes"><line x1="'+l+'" y1="'+(h-b)+'" x2="'+(w-r)+'" y2="'+(h-b)+'" stroke="currentColor" opacity=".25"/><polyline points="'+points+'" fill="none" stroke="#55dec6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+data.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v.avg)+'" r="5" fill="#55dec6"/><text x="'+x(i)+'" y="'+(y(v.avg)-10)+'" text-anchor="middle" fill="currentColor" font-size="12">'+v.avg.toFixed(1)+'</text><text x="'+x(i)+'" y="'+(h-12)+'" text-anchor="middle" fill="currentColor" font-size="12">'+v.month.slice(5,7)+'/'+v.month.slice(2,4)+'</text>').join('')+'</svg>';
   return '<section class="panel"><h2>Progression de la moyenne</h2><label>Joueur<select id="club-progress-player">'+names.map(n=>'<option value="'+esc(n)+'" '+(n===clubProgressPlayer?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label><div style="width:100%;overflow:hidden">'+svg+'</div></section>';
 }
+function clubPlayersCompareChart(matches) {
+  const totals=new Map();
+  for(const match of matches||[]) for(const p of match.match_players||[]) {
+    const name=String(p.player_name||'').trim(), darts=Number(p.darts_thrown||0), avg=Number(p.three_dart_average||0);
+    if(!name||darts<=0||!Number.isFinite(avg)) continue;
+    const v=totals.get(name)||{name,darts:0,points:0,games:0};
+    v.darts+=darts; v.points+=avg*darts/3; v.games++; totals.set(name,v);
+  }
+  const ranked=[...totals.values()].map(p=>({...p,average:3*p.points/p.darts}))
+    .sort((a,b)=>b.average-a.average).slice(0,8);
+  if(!ranked.length) return '<section class="panel"><h2>Comparaison des joueurs</h2><p class="muted">Pas encore assez de moyennes enregistrées pour comparer les joueurs.</p></section>';
+  const max=Math.max(1,...ranked.map(p=>p.average)), labelWidth=130, barWidth=390, rowHeight=38, height=ranked.length*rowHeight+12;
+  const bars=ranked.map((p,i)=>{
+    const y=8+i*rowHeight, width=Math.max(2,p.average/max*barWidth);
+    return '<text x="'+(labelWidth-10)+'" y="'+(y+19)+'" text-anchor="end" fill="currentColor" font-size="12">'+esc(p.name.slice(0,18))+'</text>'+
+      '<rect x="'+labelWidth+'" y="'+(y+5)+'" width="'+width.toFixed(1)+'" height="18" rx="5" fill="#55dec6" opacity=".85"/>'+
+      '<text x="'+(labelWidth+width+7)+'" y="'+(y+19)+'" fill="currentColor" font-size="12">'+p.average.toFixed(2)+'</text>';
+  }).join('');
+  return '<section class="panel"><h2>Comparaison des joueurs</h2><p class="muted">Moyenne sur 3 fléchettes · meilleurs 8 joueurs de la période</p><div style="width:100%;overflow-x:auto"><svg viewBox="0 0 '+(labelWidth+barWidth+65)+' '+height+'" role="img" aria-label="Comparaison des moyennes des joueurs" style="min-width:320px;width:100%">'+bars+'</svg></div></section>';
+}
 function clubClubSpace() {
   if(clubCloudLeaderboardStatus==='idle') {
     setTimeout(clubLoadCloudLeaderboard,0);
@@ -470,6 +490,7 @@ function clubLeaderboard() {
     '<section class="panel"><label>Période<select id="club-leaderboard-period">'+
     periods.map(p=>'<option value="'+p.value+'" '+(p.value===clubLeaderboardPeriod?'selected':'')+'>'+p.label+'</option>').join('')+
     '</select></label><p class="muted">'+esc(periodLabel)+'</p></section>'+
+    clubPlayersCompareChart(filtered)+
     clubProgressChart()+
     palmares+
     '<div class="section-head"><button class="'+(clubLeaderboardSort==='wins'?'primary':'secondary')+'" data-action="leaderboard-wins">Victoires</button> <button class="'+(clubLeaderboardSort==='average'?'primary':'secondary')+'" data-action="leaderboard-average">Moyenne</button> <button class="'+(clubLeaderboardSort==='consistency'?'primary':'secondary')+'" data-action="leaderboard-consistency">Régularité</button></div>'+
