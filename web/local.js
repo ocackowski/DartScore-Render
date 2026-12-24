@@ -43,7 +43,7 @@ function checkoutSolutions(score,doubleOut=true) {
   return unique;
 }
 function checkoutAssistant(g) {
-  if(!g||!g.match||['Cricket','Autour du monde','Killer'].includes(g.mode)||g.winner!=null) return '';
+  if(!g||!g.match||['Cricket','Autour du monde','Killer','Shanghai'].includes(g.mode)||g.winner!=null) return '';
   const score=Number(g.scores?.[g.player]),doubleOut=g.doubleOut!==false;
   if(!Number.isInteger(score)||score>170||score<=0) return '';
   const solutions=checkoutSolutions(score,doubleOut);
@@ -57,7 +57,7 @@ function checkoutAssistant(g) {
 
 /* ---------- Règles (sans affichage) ---------- */
 function createMatch(config, starter=0) {
-  const n=config.sides.length, x01=!['Cricket','Autour du monde','Killer'].includes(config.mode);
+  const n=config.sides.length, x01=!['Cricket','Autour du monde','Killer','Shanghai'].includes(config.mode);
   const zero=()=>Array(n).fill(0);
   return {
     match:true, config, mode:config.mode, teams:!!config.teams, bot:config.bot||0,
@@ -65,7 +65,7 @@ function createMatch(config, starter=0) {
     names:config.sides.map(s=>s.name), members:config.sides.map(s=>[...s.members]),
     clubs:config.sides.map(s=>s.club||''), clubDetails:config.sides.map(s=>s.clubDetails||null),
     scores:config.sides.map(()=>x01?Number(config.mode):0),
-    progress:zero(),
+    progress:zero(), round:1, shanghaiMarks:config.sides.map(()=>[false,false,false]),
     killerTargets:(()=>{const pool=Array.from({length:20},(_,i)=>i+1);for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return pool.slice(0,n);})(),
     killerMarks:zero(), killerActive:zero().map(()=>false), lives:zero().map(()=>3),
     marks:config.sides.map(()=>Array(7).fill(0)),
@@ -80,8 +80,13 @@ function matchEndTurn(g) {
   g.last=g.turn; g.turn=[];
   g.thrower[g.player]=(g.thrower[g.player]+1)%g.members[g.player].length;
   g.player=(g.player+1)%g.names.length;
-  if(g.mode==='Killer') {
-    let checked=0;
+  if(g.mode==='Shanghai' && g.player===g.firstStarter) {
+    g.round++;
+    if(g.round>7) {const best=Math.max(...g.scores);g.winner=g.scores.findIndex(v=>v===best);g.player=g.winner;g.notice=g.names[g.winner]+' remporte Shanghai avec '+best+' points !';g.round=7;return;}
+    g.shanghaiMarks=g.names.map(()=>[false,false,false]);
+    g.notice='Manche '+g.round+'/7 · cible '+g.round+'.';
+  }
+  if(g.mode==='Killer') { let checked=0;
     while(g.lives[g.player]<=0 && checked<g.names.length) {g.player=(g.player+1)%g.names.length;checked++;}
   }
 }
@@ -152,6 +157,12 @@ function matchHit(g,n,m,label) {
       g.notice='Cible attendue : '+(target===25?'Bull':target)+'.';
     }
     if(g.turn.length===3) {finishTurn(); matchEndTurn(g);}
+  } else if(g.mode==='Shanghai') {
+    if(n===g.round) {
+      g.scores[p]+=n*m; g.shanghaiMarks[p][m-1]=true;
+      g.notice='+'+(n*m)+' points · '+(m===1?'simple':m===2?'double':'triple')+' du '+n+'.';
+      if(g.shanghaiMarks[p].every(Boolean)) {finishTurn();g.winner=p;g.player=p;g.notice=g.names[p]+' réalise un Shanghai ! Victoire immédiate.';return;}
+    } else g.notice='Manche '+g.round+'/7 : cible '+g.round+'.';
   } else if(g.mode==='Cricket') {
     const i=MATCH_TARGETS.indexOf(n);
     if(i>=0) {
@@ -181,7 +192,7 @@ function matchHit(g,n,m,label) {
 }
 // Renvoie un message d'erreur, ou null si la volée est enregistrée.
 function matchTotal(g,total,finishedOnDouble=true) {
-  if(g.winner!=null || ['Cricket','Autour du monde'].includes(g.mode)) return 'Saisie par volée indisponible.';
+  if(g.winner!=null || ['Cricket','Autour du monde','Shanghai'].includes(g.mode)) return 'Saisie par volée indisponible.';
   if(g.turn.length) return 'Termine cette volée fléchette par fléchette.';
   if(!Number.isInteger(total) || total<0 || total>180 || IMPOSSIBLE_TOTALS.includes(total))
     return 'Ce total est impossible avec trois fléchettes.';
@@ -246,7 +257,7 @@ function configFromSetup(data,mode) {
     sides=players.map((p,i)=>({name:names[i],members:[names[i]],club:p.club,clubDetails:details(p.club)}));
     if(bot) sides.push({name:'Adversaire virtuel',members:['Adversaire virtuel'],club:''});
   }
-  return {mode,teams,bot,sides,doubleOut:!!data.doubleOut,cricketVariant:data.cricketVariant||'standard',legsToWin:mode==='Autour du monde'?1:Number(data.legs),setsToWin:mode==='Autour du monde'?1:Number(data.sets)};
+  return {mode,teams,bot,sides,doubleOut:!!data.doubleOut,cricketVariant:data.cricketVariant||'standard',legsToWin:['Autour du monde','Killer','Shanghai'].includes(mode)?1:Number(data.legs),setsToWin:['Autour du monde','Killer','Shanghai'].includes(mode)?1:Number(data.sets)};
 }
 
 /* ---------- Écrans ---------- */
@@ -257,7 +268,7 @@ function smallButton(action,label,attrs,aria) {
   return '<button type="button" class="secondary small" data-local="'+action+'" '+attrs+' aria-label="'+aria+'">'+label+'</button>';
 }
 function localModeOptions(selected) {
-  return ['301','501','701','901','Cricket','Autour du monde','Killer'].map(m=>'<option '+(m===selected?'selected':'')+'>'+m+'</option>').join('');
+  return ['301','501','701','901','Cricket','Autour du monde','Killer','Shanghai'].map(m=>'<option '+(m===selected?'selected':'')+'>'+m+'</option>').join('');
 }
 function setup() {
   const d=setupData, bot=d.opponent==='bot', teams=!bot && d.format==='team';
@@ -291,8 +302,8 @@ function setup() {
     '<div class="setup-player-list">'+people+'</div></section>'+
     '<section class="setup-section setup-rules"><div class="setup-section-head"><span class="eyebrow">03 · FORMAT DU MATCH</span><h3>Règles de la partie</h3><p class="muted">Définis les conditions de victoire.</p></div>'+
     '<div class="setup-fields setup-rules-fields">'+
-    (state.mode==='Killer'?'<p class="muted">Chaque joueur reçoit un numéro secret. Touche son double 3 fois pour devenir Killer, puis vise les doubles des adversaires. Chacun commence avec 3 vies.</p>':state.mode==='Cricket'?'<label>Variante Cricket<select data-field="cricketVariant">'+option('standard','Cricket classique',d.cricketVariant||'standard')+option('cut-throat','Cut-Throat Cricket',d.cricketVariant||'standard')+option('no-score','Cricket sans points',d.cricketVariant||'standard')+'</select></label>':state.mode==='Autour du monde'?'<p class="muted">Règle : touche les numéros de 1 à 20 dans l’ordre, puis le bull. Le premier à valider les 21 cibles gagne.</p>':'<label>Fin de manche<select data-field="doubleOut">'+option('true','Double sortie',String(d.doubleOut))+option('false','Sortie simple',String(d.doubleOut))+'</select></label>')+
-    (['Autour du monde','Killer'].includes(state.mode)?'':'<label>Manches pour gagner<select data-field="legs">'+[1,2,3,5].map(n=>option(n,n,d.legs)).join('')+'</select></label><label>Sets pour gagner<select data-field="sets">'+[1,2,3].map(n=>option(n,n,d.sets)).join('')+'</select></label>')+'</div></section>'+
+    (state.mode==='Shanghai'?'<p class="muted">7 manches : vise le numéro de la manche. Simple, double et triple sur ce numéro dans la même manche donnent une victoire immédiate (Shanghai). Le meilleur score après 7 manches gagne.</p>':state.mode==='Killer'?'<p class="muted">Chaque joueur reçoit un numéro secret. Touche son double 3 fois pour devenir Killer, puis vise les doubles des adversaires. Chacun commence avec 3 vies.</p>':state.mode==='Cricket'?'<label>Variante Cricket<select data-field="cricketVariant">'+option('standard','Cricket classique',d.cricketVariant||'standard')+option('cut-throat','Cut-Throat Cricket',d.cricketVariant||'standard')+option('no-score','Cricket sans points',d.cricketVariant||'standard')+'</select></label>':state.mode==='Autour du monde'?'<p class="muted">Règle : touche les numéros de 1 à 20 dans l’ordre, puis le bull. Le premier à valider les 21 cibles gagne.</p>':'<label>Fin de manche<select data-field="doubleOut">'+option('true','Double sortie',String(d.doubleOut))+option('false','Sortie simple',String(d.doubleOut))+'</select></label>')+
+    (['Autour du monde','Killer','Shanghai'].includes(state.mode)?'':'<label>Manches pour gagner<select data-field="legs">'+[1,2,3,5].map(n=>option(n,n,d.legs)).join('')+'</select></label><label>Sets pour gagner<select data-field="sets">'+[1,2,3].map(n=>option(n,n,d.sets)).join('')+'</select></label>')+'</div></section>'+
     '<div class="setup-actions"><button class="primary setup-start" type="submit">Commencer la partie</button><button class="secondary" type="button" data-nav="home">Retour</button></div></form>';
 }
 function startMatch(g) {
@@ -317,10 +328,11 @@ function scoreCards(g) {
       if(g.teams) detail+='<small>'+g.members[i].map((m,j)=>j===g.thrower[i] && g.player===i?'<b>▶ '+esc(m)+'</b>':esc(m)).join(' · ')+'</small>';
       if(g.setsToWin>1) detail+='<small>Sets '+g.sets[i]+' · manches '+g.legs[i]+'</small>';
       else if(g.legsToWin>1) detail+='<small>Manches '+g.legs[i]+' / '+g.legsToWin+'</small>';
+      if(g.mode==='Shanghai') detail+='<small>Manche '+g.round+'/7 · cible '+g.round+'</small><small>'+g.shanghaiMarks[i].filter(Boolean).length+'/3 impacts distincts</small>';
       if(g.mode==='Killer') detail+='<small>'+(g.lives[i]<=0?'Éliminé':g.killerActive[i]?'Killer actif':'Double '+g.killerTargets[i]+' · '+g.killerMarks[i]+'/3')+'</small><small>Vies : '+('♥'.repeat(g.lives[i])||'0')+'</small>';
       else if(!['Cricket','Autour du monde'].includes(g.mode)) detail+='<small>Moyenne '+matchAverage(g,i)+'</small>';
     }
-    return '<div class="score '+(g.player===i?'active':'')+'"><span>'+esc(name)+'</span><strong>'+esc(g.mode==='Autour du monde'?g.progress[i]+'/21':g.mode==='Killer'?(g.killerActive[i]?'KILLER':'D'+g.killerTargets[i]):g.scores[i])+'</strong>'+
+    return '<div class="score '+(g.player===i?'active':'')+'"><span>'+esc(name)+'</span><strong>'+esc(g.mode==='Autour du monde'?g.progress[i]+'/21':g.mode==='Shanghai'?g.scores[i]+' pts':g.mode==='Killer'?(g.killerActive[i]?'KILLER':'D'+g.killerTargets[i]):g.scores[i])+'</strong>'+
       detail+footballLabel(g.clubs?.[i],g.clubDetails?.[i]||null)+'</div>';
   }).join('')+'</div>';
 }
