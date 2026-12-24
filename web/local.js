@@ -342,7 +342,7 @@ function afterLocalTurn(g,before) {
     const next=g.teams?matchThrower(g)+', '+g.names[g.player]:g.names[g.player];
     let score='';
     if(g.legNo!==before.legNo) score=g.notice+'. ';
-    else if(g.mode!=='Cricket') score=(g.startScoreSpoken??'')+'. ';
+    else if(!['Cricket','Autour du monde'].includes(g.mode)) score=(g.startScoreSpoken??'')+'. ';
     clubSpeak(score+'Au tour de '+next);
   }
   state.message=g.notice||''; state.multiplier=1; render();
