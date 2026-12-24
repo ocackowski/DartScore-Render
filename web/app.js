@@ -75,11 +75,10 @@ function home() {
     '<p>Compte tes points, retrouve tes amis et garde le rythme du match.</p>'+
     '<button class="primary" data-action="setup" data-mode="501">Nouvelle partie</button></div>'+
     '<div class="hero-art"><img src="/icon-512.png" alt="Emblème Dart Score Club"></div></section>'+
-    '<section class="panel feature"><div><div class="eyebrow">PROFIL JOUEUR</div><h3>'+esc(clubProfile.name||'Mon profil')+'</h3>'+
-    footballLabel(clubProfile.club)+'</div>'+
-    '<button class="secondary" data-nav="profile">Mon club</button></section>'+
-    '<section class="panel feature"><div><div class="eyebrow">ESPACE CLUB</div><h3>Vue d’ensemble</h3><p class="muted">Résultats et activité des joueurs.</p></div>'+
-    '<button class="primary" data-nav="clubspace">Ouvrir</button></section>'+
+    '<section class="panel feature home-profile-card"><div><div class="eyebrow">TON IDENTITÉ DE JOUEUR</div><h3>Mon profil joueur</h3><p class="muted">'+esc(clubProfile.name||'Personnalise ton profil et ton équipe.')+'</p>'+footballLabel(clubProfile.club)+'</div>'+
+    '<button class="secondary" data-nav="profile">Voir mon profil</button></section>'+
+    '<section class="panel feature home-club-card"><div><div class="eyebrow">COMMUNAUTÉ</div><h3>Vie du club</h3><p class="muted">Classements, résultats et activité des joueurs.</p></div>'+
+    '<button class="primary" data-nav="clubspace">Accéder au club</button></section>'+
     '<div class="section-head"><div><div class="eyebrow">JEU LOCAL</div><h2>Choisir un mode</h2></div></div>'+
     '<section class="cards">'+['501','301','Cricket'].map((m,i)=>
       '<button class="mode" data-action="setup" data-mode="'+m+'"><span class="badge">'+['01','02','C'][i]+'</span><h3>'+m+'</h3><p>'+
