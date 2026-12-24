@@ -96,7 +96,7 @@ input, select { width: 100%; color: var(--text); background: #111a28; border: 1p
 .camera-dialog .row { margin-top: 12px; }
 .camera-dialog [hidden] { display: none; }
 @media(max-width: 700px) {
-  .topbar { height: 61px; padding: 0 16px; }
+  .topbar { height: 84px; padding: 20px 16px 0; }
   main { padding: 16px 14px calc(150px + env(safe-area-inset-bottom)); }
   .hero { grid-template-columns: 1fr .68fr; min-height: 190px; padding: 18px; gap: 5px; border-radius: 22px; }
   .hero h1 { font-size: clamp(25px,7vw,39px); margin: 7px 0; }
