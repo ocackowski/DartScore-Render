@@ -3,7 +3,7 @@ const sectors = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 const cricket = [20,19,18,17,16,15,25];
 const state = {
   page:'home', mode:'501', game:null, online:false, room:null, seat:null, token:null,
-  socket:null, ready:false, busy:false, message:'', multiplier:1, undo:[], pending:false, tripleCelebration:0, tripleDartAnimation:0, tripleDartQueue:[], tripleDartBusy:false, tripleCelebrationPending:0
+  socket:null, ready:false, busy:false, message:'', multiplier:1, undo:[], pending:false, tripleCelebration:0, tripleDartAnimation:0, tripleDartQueue:[], tripleDartBusy:false, tripleCelebrationPending:0, tripleDartsThisTurn:0
 };
 const ONLINE_SESSION_KEY = 'dartScoreOnlineSession';
 try {
@@ -130,9 +130,8 @@ function showNextTripleDart() {
     }
   }, 760);
 }
-function showTripleDartAnimation() {
-  const index = Math.min(3, state.tripleDartQueue.length + (state.tripleDartBusy ? 1 : 0) + 1);
-  state.tripleDartQueue.push(index);
+function showTripleDartAnimation(index) {
+  state.tripleDartQueue.push(Math.min(3, index));
   showNextTripleDart();
 }
 function showTripleCelebration(count) {
@@ -191,9 +190,15 @@ function localHit(n,m) {
   const before=clone(g), startScore=g.turn.length?g.startScore:g.scores[g.player];
   const thrown=g.player;
   pushUndo(g);
-  if (m===3) showTripleDartAnimation();
+  if (m===3) {
+    state.tripleDartsThisTurn = Math.min(3, state.tripleDartsThisTurn + 1);
+    showTripleDartAnimation(state.tripleDartsThisTurn);
+  }
   matchHit(g,n,m,hitLabel(n,m));
-  if (g.tripleEvent && g.tripleEvent !== before.tripleEvent) showTripleCelebration(g.lastTripleCount);
+  if (g.tripleEvent && g.tripleEvent !== before.tripleEvent) {
+    showTripleCelebration(g.lastTripleCount);
+    state.tripleDartsThisTurn = 0;
+  } else if (!g.turn.length) state.tripleDartsThisTurn = 0;
   g.startScoreSpoken=g.notice==='Tour annulé'?'Tour annulé':startScore-g.scores[thrown];
   afterLocalTurn(g,before);
 }
