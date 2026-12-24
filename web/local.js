@@ -126,7 +126,7 @@ function matchHit(g,n,m,label) {
     // Le Cricket se gagne en fermant les 7 cibles avec un score au
     // moins égal à celui de tous les adversaires. Si plusieurs joueurs
     // ont fermé, le meilleur score départage les joueurs.
-    const order=[p,...g.names.map((_,s)=>s=>s).filter(s=>s!==p)];
+    const order=[p,...g.names.map((_,s)=>s).filter(s=>s!==p)];
     const winner=order.find(s=>g.marks[s].every(v=>v===3) && (g.cricketVariant==='cut-throat'?g.scores[s]<=Math.min(...g.scores.filter((_,i)=>i!==s)):g.scores[s]>=Math.max(...g.scores)));
     if(winner!==undefined) {finishTurn(); matchWinLeg(g,winner); return;}
   } else {
