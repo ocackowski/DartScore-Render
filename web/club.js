@@ -82,7 +82,9 @@ function clubScheduleBot() {
     g.botPending=false;
     if(state.game!==g || state.page!=='game' || !clubBotTurn(g)) return;
     let aim=[20,3];
-    if(g.mode==='Cricket') {
+    if(g.mode==='Autour du monde') {
+      aim=[g.progress[1]>=20?25:g.progress[1]+1,1];
+    } else if(g.mode==='Cricket') {
       const i=g.marks[1].findIndex(x=>x<3);
       if(i>=0) aim=[cricket[i],cricket[i]===25?2:3];
     } else {
@@ -102,7 +104,7 @@ function clubScheduleBot() {
 function clubHint(g) {
   if(state.online || g.winner!=null || g.doubleOut===false) return '';
   if(g.practice) return '<div class="turn">'+esc(clubInstruction(g))+'</div>';
-  if(g.mode==='Cricket' || g.scores[g.player]>170) return '';
+  if(g.mode==='Cricket' || g.mode==='Autour du monde' || g.scores[g.player]>170) return '';
   const route=clubCheckout(g.scores[g.player],3-g.turn.length);
   return '<p class="checkout">Sortie suggérée · '+(route?route.map(h=>hitLabel(...h)).join(' → '):'Impossible sur les fléchettes restantes')+'</p>';
 }
