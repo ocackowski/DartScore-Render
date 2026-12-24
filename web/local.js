@@ -46,14 +46,16 @@ function matchWinLeg(g,side) {
 function matchHit(g,n,m,label) {
   if(g.winner!=null) return;
   const p=g.player;
-  if(!g.turn.length) g.startScore=g.scores[p];
+  if(!g.turn.length) { g.startScore=g.scores[p]; g.turnTriples=0; }
   g.notice=null;
   g.turn.push(label);
   g.hits[p][g.thrower[p]].push([n,m]);
-  // Mémorise le nombre de triples de la volée terminée pour l'animation côté client.
+  // Compte directement le multiplicateur de chaque fléchette.
+  if(m===3) g.turnTriples=(g.turnTriples||0)+1;
   const finishTurn = () => {
-    g.lastTripleCount = g.turn.filter(hit => /^T(?:\d+|25)$/i.test(String(hit))).length;
+    g.lastTripleCount = g.turnTriples || 0;
     g.tripleEvent = (g.tripleEvent || 0) + 1;
+    g.turnTriples=0;
   };
   if(g.mode==='Cricket') {
     const i=MATCH_TARGETS.indexOf(n);
