@@ -71,24 +71,29 @@ function settingsPage() {
     '<p class="muted">Ce réglage est enregistré sur cet appareil.</p></section>';
 }
 function home() {
-  return '<section class="hero game-hero"><div><div class="eyebrow">DART SCORE CLUB</div><h1>À toi de jouer.</h1>'+
-    '<p>Choisis ton jeu et lance une partie en quelques secondes.</p></div>'+
+  return '<section class="hero"><div><div class="eyebrow">DART SCORE CLUB</div><h1>À toi de jouer.</h1>'+
+    '<p>Compte tes points, retrouve tes amis et garde le rythme du match.</p>'+
+    '<button class="primary" data-nav="games">Choisir un jeu</button></div>'+
     '<div class="hero-art"><img src="/icon-512.png" alt="Emblème Dart Score Club"></div></section>'+
-    '<div class="section-head game-hub-heading"><div><div class="eyebrow">JEU LOCAL</div><h2>Choisis une catégorie</h2></div></div>'+
-    '<section class="cards game-category-grid">'+
-      '<button class="mode game-category" data-action="setup" data-mode="501"><span class="badge">X01</span><h3>Jeux X01</h3><p>301 · 501 · 701 · 901</p><span class="game-category-link">Choisir le format →</span></button>'+
-      '<button class="mode game-category" data-action="setup" data-mode="Cricket"><span class="badge">C</span><h3>Cricket</h3><p>Classique · Cut-Throat · Sans points</p><span class="game-category-link">Choisir la variante →</span></button>'+
-      '<div class="mode game-category game-category-soon" aria-disabled="true"><span class="badge">+</span><h3>Autres jeux</h3><p>Autour du monde, Killer et d’autres variantes.</p><span class="game-category-soon-label">À venir</span></div>'+
-    '</section>'+
-    '<div class="section-head game-hub-heading"><div><div class="eyebrow">AUTRES ESPACES</div><h2>Tout le reste, au même endroit</h2></div></div>'+
-    '<section class="game-shortcuts">'+
-      '<button class="game-shortcut" data-nav="training"><span>🎯</span><div><b>Entraînement</b><small>Travaille ta précision, tes doubles et tes sorties.</small></div><i>›</i></button>'+
-      '<button class="game-shortcut" data-nav="tournaments"><span>🏆</span><div><b>Tournois</b><small>Organise une compétition et suis les résultats.</small></div><i>›</i></button>'+
-      '<button class="game-shortcut" data-nav="online"><span>🌐</span><div><b>Jouer en ligne</b><small>Crée un salon et partage le code.</small></div><i>›</i></button>'+
-      '<button class="game-shortcut" data-nav="profile"><span>👤</span><div><b>Mon profil joueur</b><small>Gère ton identité et ton club.</small></div><i>›</i></button>'+
-      '<button class="game-shortcut" data-nav="clubspace"><span>🤝</span><div><b>Vie du club</b><small>Classements, résultats et activité des joueurs.</small></div><i>›</i></button>'+
-      '<button class="game-shortcut" data-nav="settings"><span>⚙️</span><div><b>Réglages</b><small>Personnalise ton expérience de jeu.</small></div><i>›</i></button>'+
-    '</section>';
+    '<section class="panel feature home-profile-card"><div><div class="eyebrow">TON IDENTITÉ DE JOUEUR</div><h3>Mon profil joueur</h3><p class="muted">'+esc(clubProfile.name||'Personnalise ton profil et ton équipe.')+'</p>'+footballLabel(clubProfile.club)+'</div>'+
+    '<button class="secondary" data-nav="profile">Voir mon profil</button></section>'+
+    '<section class="panel feature home-club-card"><div><div class="eyebrow">COMMUNAUTÉ</div><h3>Vie du club</h3><p class="muted">Classements, résultats et activité des joueurs.</p></div>'+
+    '<button class="primary" data-nav="clubspace">Accéder au club</button></section>'+
+    '<section class="panel feature training-home-card"><div><div class="eyebrow">PROGRESSER</div><h3>Mode entraînement</h3><p class="muted">Travaille ta précision, tes doubles et tes sorties à ton rythme.</p></div>'+
+    '<button class="primary" data-nav="training">S’entraîner</button></section>'+
+    '<section class="panel feature"><div><div class="eyebrow">TOURNOIS</div><h3>Organiser une compétition</h3><p class="muted">Créer un tournoi et inscrire les joueurs.</p></div><button class="primary" data-nav="tournaments">Ouvrir</button></section>'+
+    '<section class="panel feature"><div><div class="eyebrow">MULTIJOUEUR</div><h3>Jouer avec un ami</h3><p class="muted">Crée un salon et partage le code.</p></div>'+
+    '<button class="secondary" data-nav="online">En ligne</button></section>'+
+    '<section class="panel feature"><div><div class="eyebrow">PERSONNALISATION</div><h3>Réglages</h3><p class="muted">Gérer les animations du jeu.</p></div><button class="secondary" data-nav="settings">Ouvrir</button></section>';
+}
+function gamesPage() {
+  return title('JEU LOCAL','Choisir un mode de jeu','Sélectionne le format de ta partie.')+
+    '<div class="section-head"><div><div class="eyebrow">JEUX X01</div><h2>Les classiques</h2></div></div>'+
+    '<section class="cards game-modes-grid">'+['301','501','701','901'].map((m,i)=>
+      '<button class="mode game-mode-card" data-action="setup" data-mode="'+m+'"><span class="badge">X01</span><h3>'+m+'</h3><p>'+
+      ['Partie rapide','Le grand classique','Partie longue','Format endurance'][i]+'</p><span class="game-category-link">Jouer →</span></button>').join('')+'</section>'+
+    '<div class="section-head"><div><div class="eyebrow">JEU À PART</div><h2>Cricket</h2></div></div>'+
+    '<section class="panel feature game-cricket-card"><div><h3>Cricket</h3><p class="muted">Classique, Cut-Throat ou sans points. La variante se choisit au lancement.</p></div><button class="primary" data-action="setup" data-mode="Cricket">Jouer au Cricket</button></section>';
 }
 function title(kicker,heading,detail) {
   return '<div class="page-title"><div class="eyebrow">'+kicker+'</div><h1>'+heading+'</h1><p class="muted">'+detail+'</p></div>';
@@ -186,7 +191,7 @@ function gamePage() {
     (g.winner!=null?'<button class="secondary" data-action="leave">Terminer</button>':'')+'</div></div></div>';
 }
 function render() {
-  app.innerHTML=state.page==='home'?home():state.page==='settings'?settingsPage():state.page==='setup'?setup():state.page==='history'?historyPage():
+  app.innerHTML=state.page==='home'?home():state.page==='games'?gamesPage():state.page==='settings'?settingsPage():state.page==='setup'?setup():state.page==='history'?historyPage():
     state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='training'?clubTrainingPage():state.page==='stats'?clubStats():state.page==='leaderboard'?clubLeaderboard():state.page==='clubspace'?clubClubSpace():state.page==='clubplayers'?clubPlayersPage():state.page==='playerdetail'?clubPlayerDetail():state.page==='tournaments'?clubTournamentPage():
     state.page==='profile'?footballProfilePage():gamePage();
   document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',
