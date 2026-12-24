@@ -379,7 +379,12 @@ document.addEventListener('click',async event=>{
   if (event.target.closest('#brand')) {navigate('home'); return;}
   const b=event.target.closest('[data-action]'); if (!b || b.disabled) return;
   switch (b.dataset.action) {
-    case 'toggle-triple-animations':\n      tripleAnimationsEnabled = !tripleAnimationsEnabled;\n      try { localStorage.setItem('dartScoreTripleAnimations', tripleAnimationsEnabled ? 'on' : 'off'); } catch (_) {}\n      state.tripleDartQueue=[]; state.tripleDartBusy=false; state.tripleDartAnimation=0; state.tripleCelebration=0; state.tripleCelebrationPending=0;\n      render(); break;\n    case 'setup': state.mode=b.dataset.mode; setupData.opponent='human'; state.page='setup'; state.message=''; render(); break;
+    case 'toggle-triple-animations':
+      tripleAnimationsEnabled = !tripleAnimationsEnabled;
+      try { localStorage.setItem('dartScoreTripleAnimations', tripleAnimationsEnabled ? 'on' : 'off'); } catch (_) {}
+      state.tripleDartQueue=[]; state.tripleDartBusy=false; state.tripleDartAnimation=0; state.tripleCelebration=0; state.tripleCelebrationPending=0;
+      render(); break;
+    case 'setup': state.mode=b.dataset.mode; setupData.opponent='human'; state.page='setup'; state.message=''; render(); break;
     case 'mult': state.multiplier=Number(b.dataset.value); render(); break;
     case 'hit': play(Number(b.dataset.n),state.multiplier); break;
     case 'bull': play(25,state.multiplier); break;
