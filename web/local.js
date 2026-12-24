@@ -74,7 +74,7 @@ function matchHit(g,n,m,label) {
   } else {
     const left=g.scores[p]-n*m;
     if(left<0 || (g.doubleOut && (left===1 || (left===0 && m!==2)))) {
-      g.scores[p]=g.startScore; g.notice='Tour annulé'; matchEndTurn(g); return;
+      g.scores[p]=g.startScore; g.notice='Tour annulé'; finishTurn(); matchEndTurn(g); return;
     }
     g.scores[p]=left;
     if(left===0) {finishTurn(); matchWinLeg(g,p); return;}
