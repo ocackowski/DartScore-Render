@@ -3,7 +3,7 @@ const sectors = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 const cricket = [20,19,18,17,16,15,25];
 const state = {
   page:'home', mode:'501', game:null, online:false, room:null, seat:null, token:null,
-  socket:null, ready:false, busy:false, message:'', multiplier:1, undo:[], pending:false
+  socket:null, ready:false, busy:false, message:'', multiplier:1, undo:[], pending:false, tripleCelebration:0
 };
 const ONLINE_SESSION_KEY = 'dartScoreOnlineSession';
 try {
@@ -113,6 +113,19 @@ function historyPage() {
       '<div><b>'+esc(g.mode)+'</b><p class="muted">'+new Date(g.date).toLocaleDateString('fr-FR')+'</p></div></div>').join(''):
       '<p class="muted">Aucune partie terminée pour le moment.</p>')+'</section>';
 }
+function showTripleCelebration(count) {
+  if (!count) return;
+  state.tripleCelebration = count;
+  render();
+  setTimeout(() => { if (state.tripleCelebration === count) { state.tripleCelebration = 0; render(); } }, 2600);
+}
+function tripleCelebrationMarkup() {
+  const count=state.tripleCelebration;
+  if (!count) return '';
+  const labels=['','TRIPLE !','DOUBLE TRIPLE !','TRIPLE TRIPLE !'];
+  const icons=count===3?'🎯 🎯 🎯':count===2?'🎯 🎯':'🎯';
+  return '<div class="triple-celebration triple-level-'+count+'" role="status" aria-live="polite"><div class="triple-burst">'+icons+'</div><strong>'+labels[count]+'</strong><span>'+(count===3?'INCROYABLE !':count===2?'SUPERBE VOLÉE !':'BIEN JOUÉ !')+'</span></div>';
+}
 function gamePage() {
   const g=state.game;
   if (!g) return lobby();
@@ -120,7 +133,7 @@ function gamePage() {
   const turn=Array.isArray(g.turn)?g.turn:[];
   const status=g.winner===-1?'Égalité':g.winner!=null ? esc(g.names[g.winner])+' gagne !' :
     state.online && !state.ready ? 'En attente des deux joueurs' : 'Tour de '+esc(g.teams?matchThrower(g)+' · '+g.names[g.player]:g.names[g.player]);
-  return '<div class="section-head"><div><div class="eyebrow">'+(state.online?'SALON '+esc(state.room):'JEU LOCAL')+'</div><h2>'+esc(g.mode)+'</h2></div>'+
+  return tripleCelebrationMarkup()+'<div class="section-head"><div><div class="eyebrow">'+(state.online?'SALON '+esc(state.room):'JEU LOCAL')+'</div><h2>'+esc(g.mode)+'</h2></div>'+
     '<button class="secondary" data-action="leave">Quitter</button></div>'+notice()+
     '<div class="game-layout"><div class="board-wrap">'+board(canPlay)+'</div><div>'+
     scoreCards(g)+'<div class="turn">'+status+'</div>'+clubHint(g)+
@@ -152,6 +165,7 @@ function localHit(n,m) {
   const thrown=g.player;
   pushUndo(g);
   matchHit(g,n,m,hitLabel(n,m));
+  if (g.tripleEvent && g.tripleEvent !== before.tripleEvent) showTripleCelebration(g.lastTripleCount);
   g.startScoreSpoken=g.notice==='Tour annulé'?'Tour annulé':startScore-g.scores[thrown];
   afterLocalTurn(g,before);
 }
@@ -183,7 +197,9 @@ function connect(action,details={}) {
       clearTimeout(timer); state.busy=false; state.room=m.code; state.seat=m.seat; state.token=m.token; state.message='';
       try { sessionStorage.setItem(ONLINE_SESSION_KEY,JSON.stringify({room:m.code,token:m.token})); } catch (_) {}
     } else if (m.type==='state') {
-      state.game=m.match; state.ready=m.ready; state.online=true; state.pending=false;
+      const previousTripleEvent=state.game?.tripleEvent;
+      state.game=m.match;
+      if (m.match?.tripleEvent && m.match.tripleEvent !== previousTripleEvent) showTripleCelebration(m.match.lastTripleCount); state.ready=m.ready; state.online=true; state.pending=false;
       state.busy=false; state.message=m.match.notice||''; state.page=state.ready || state.page==='game' || state.game.winner!=null ? 'game' : 'online';
     } else if (m.type==='error') {
       state.message=m.message; state.pending=false;
