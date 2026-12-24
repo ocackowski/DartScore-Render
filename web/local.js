@@ -183,16 +183,20 @@ function setup() {
       (!bot && d.players.length<8?smallButton('add-player','+ Ajouter un joueur','','Ajouter un joueur'):'');
   }
   return title('JEU LOCAL','Nouvelle partie','Jusqu’à 8 joueurs ou 4 équipes sur cet appareil.')+
-    '<form class="panel form" id="local-form">'+
-    '<label>Mode de jeu<select name="mode">'+modeOptions(state.mode)+'</select></label>'+
+    '<form class="panel form setup-form" id="local-form">'+
+    '<section class="setup-section setup-basics"><div class="setup-section-head"><span class="eyebrow">01 · CONFIGURATION</span><h3>Ta partie</h3><p class="muted">Choisis le jeu et le type d’adversaire.</p></div>'+
+    '<div class="setup-fields"><label>Mode de jeu<select name="mode">'+modeOptions(state.mode)+'</select></label>'+
     '<label>Adversaire<select data-field="opponent">'+option('human','Joueurs sur cet appareil',d.opponent)+option('bot','Adversaire virtuel',d.opponent)+'</select></label>'+
     (bot?'<label>Niveau du bot<select data-field="level">'+[1,2,3,4,5].map(n=>option(n,n,d.level)).join('')+'</select></label>':
-      '<label>Format<select data-field="format">'+option('solo','Individuel',d.format)+option('team','Équipes',d.format)+'</select></label>')+
-    people+
+      '<label>Format<select data-field="format">'+option('solo','Individuel',d.format)+option('team','Équipes',d.format)+'</select></label>')+'</div></section>'+
+    '<section class="setup-section setup-players"><div class="setup-section-head"><span class="eyebrow">02 · PARTICIPANTS</span><h3>Qui joue ?</h3><p class="muted">Ajoute les joueurs et associe leur club.</p></div>'+
+    '<div class="setup-player-list">'+people+'</div></section>'+
+    '<section class="setup-section setup-rules"><div class="setup-section-head"><span class="eyebrow">03 · FORMAT DU MATCH</span><h3>Règles de la partie</h3><p class="muted">Définis les conditions de victoire.</p></div>'+
+    '<div class="setup-fields setup-rules-fields">'+
     (state.mode!=='Cricket'?'<label>Fin de manche<select data-field="doubleOut">'+option('true','Double sortie',String(d.doubleOut))+option('false','Sortie simple',String(d.doubleOut))+'</select></label>':'')+
-    '<div class="row"><label>Manches pour gagner<select data-field="legs">'+[1,2,3,5].map(n=>option(n,n,d.legs)).join('')+'</select></label>'+
-    '<label>Sets pour gagner<select data-field="sets">'+[1,2,3].map(n=>option(n,n,d.sets)).join('')+'</select></label></div>'+
-    '<button class="primary" type="submit">Commencer</button><button class="secondary" type="button" data-nav="home">Retour</button></form>';
+    '<label>Manches pour gagner<select data-field="legs">'+[1,2,3,5].map(n=>option(n,n,d.legs)).join('')+'</select></label>'+
+    '<label>Sets pour gagner<select data-field="sets">'+[1,2,3].map(n=>option(n,n,d.sets)).join('')+'</select></label></div></section>'+
+    '<div class="setup-actions"><button class="primary setup-start" type="submit">Commencer la partie</button><button class="secondary" type="button" data-nav="home">Retour</button></div></form>';
 }
 function startMatch(g) {
   state.game=g; state.online=false; state.undo=[]; state.message=''; state.page='game'; state.multiplier=1;
