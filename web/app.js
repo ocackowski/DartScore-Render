@@ -178,7 +178,7 @@ function gamePage() {
   return tripleCelebrationMarkup()+'<div class="section-head"><div><div class="eyebrow">'+(state.online?'SALON '+esc(state.room):'JEU LOCAL')+'</div><h2>'+esc(g.mode==='Cricket'?({standard:'Cricket classique','cut-throat':'Cut-Throat Cricket','no-score':'Cricket sans points'}[g.cricketVariant||'standard']):g.mode)+'</h2></div>'+
     '<button class="secondary" data-action="leave">Quitter</button></div>'+notice()+
     '<div class="game-layout"><div class="board-wrap">'+checkoutAssistant(g)+board(canPlay)+'</div><div>'+
-    scoreCards(g)+'<div class="turn">'+status+'</div>'+clubHint(g)+
+    scoreCards(g)+'<div class="turn">'+status+'</div>'+(g.mode==='Autour du monde'?'<div class="turn game-target-hint">Cible à toucher : '+(g.progress[g.player]>=20?'Bull':g.progress[g.player]+1)+'</div>':clubHint(g))+
     '<p class="muted">'+(turn.length?esc(turn.join(' · ')):'Sélectionne un secteur sur la cible.')+'</p>'+cricketTable(g)+
     '<div class="controls">'+totalEntry(g,canPlay)+'<div class="panel"><h3>Saisie rapide</h3><p class="muted">Choisis le multiplicateur puis le numéro.</p>'+
     '<div class="seg">'+[1,2,3].map(m=>'<button data-action="mult" data-value="'+m+'" class="'+(state.multiplier===m?'active':'')+'">'+
