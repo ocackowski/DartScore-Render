@@ -3,7 +3,7 @@ const sectors = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 const cricket = [20,19,18,17,16,15,25];
 const state = {
   page:'home', mode:'501', game:null, online:false, room:null, seat:null, token:null,
-  socket:null, ready:false, busy:false, message:'', multiplier:1, undo:[], pending:false, tripleCelebration:0
+  socket:null, ready:false, busy:false, message:'', multiplier:1, undo:[], pending:false, tripleCelebration:0, tripleDartAnimation:0, tripleDartQueue:[], tripleDartBusy:false, tripleCelebrationPending:0
 };
 const ONLINE_SESSION_KEY = 'dartScoreOnlineSession';
 try {
@@ -113,13 +113,41 @@ function historyPage() {
       '<div><b>'+esc(g.mode)+'</b><p class="muted">'+new Date(g.date).toLocaleDateString('fr-FR')+'</p></div></div>').join(''):
       '<p class="muted">Aucune partie terminée pour le moment.</p>')+'</section>';
 }
+function showNextTripleDart() {
+  if (state.tripleDartBusy || !state.tripleDartQueue.length) return;
+  state.tripleDartBusy = true;
+  state.tripleDartAnimation++;
+  render();
+  setTimeout(() => {
+    state.tripleDartBusy = false;
+    state.tripleDartAnimation = 0;
+    render();
+    if (state.tripleDartQueue.length) {
+      state.tripleDartQueue.shift();
+      showNextTripleDart();
+    } else if (state.tripleCelebrationPending) {
+      const count = state.tripleCelebrationPending;
+      state.tripleCelebrationPending = 0;
+      showTripleCelebration(count);
+    }
+  }, 760);
+}
+function showTripleDartAnimation() {
+  state.tripleDartQueue.push(true);
+  showNextTripleDart();
+}
 function showTripleCelebration(count) {
   if (!count) return;
+  if (state.tripleDartBusy || state.tripleDartQueue.length) {
+    state.tripleCelebrationPending = count;
+    return;
+  }
   state.tripleCelebration = count;
   render();
   setTimeout(() => { if (state.tripleCelebration === count) { state.tripleCelebration = 0; render(); } }, 2600);
 }
 function tripleCelebrationMarkup() {
+  if (state.tripleDartBusy) return '<div class="triple-dart-impact" role="status" aria-live="polite"><span class="triple-target">🎯</span><span class="triple-dart-flight">➤</span><strong>TRIPLE !</strong></div>';
   const count=state.tripleCelebration;
   if (!count) return '';
   const labels=['','TRIPLE !','DOUBLE TRIPLE !','TRIPLE TRIPLE !'];
@@ -164,6 +192,7 @@ function localHit(n,m) {
   const before=clone(g), startScore=g.turn.length?g.startScore:g.scores[g.player];
   const thrown=g.player;
   pushUndo(g);
+  if (m===3) showTripleDartAnimation();
   matchHit(g,n,m,hitLabel(n,m));
   if (g.tripleEvent && g.tripleEvent !== before.tripleEvent) showTripleCelebration(g.lastTripleCount);
   g.startScoreSpoken=g.notice==='Tour annulé'?'Tour annulé':startScore-g.scores[thrown];
