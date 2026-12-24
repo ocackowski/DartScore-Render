@@ -117,8 +117,8 @@
           </section>
           <form id="player-profile-form" class="form account-player-profile panel">
             <div class="account-section-heading"><div class="eyebrow">PERSONNALISATION</div><h3>Mon profil joueur</h3><p class="muted">Les informations visibles par les autres joueurs.</p></div>
-            <label>Nom affiché<input name="display_name" maxlength="30" required value="${escapeHtml(playerProfile.display_name || currentUser.user_metadata?.display_name || '')}"></label>
-            <label>Pseudo<input name="nickname" maxlength="30" value="${escapeHtml(playerProfile.nickname || '')}" placeholder="Ton pseudo"></label>
+            <label>Nom public<input name="display_name" maxlength="30" required value="${escapeHtml(playerProfile.display_name || currentUser.user_metadata?.display_name || '')}" placeholder="Ton nom public"></label>
+            <label>Pseudo dans le club <span class="muted">(facultatif)</span><input name="nickname" maxlength="30" value="${escapeHtml(playerProfile.nickname || '')}" placeholder="Par défaut : ton nom public"></label>
             <label>Présentation<textarea name="bio" maxlength="240" rows="3">${escapeHtml(playerProfile.bio || '')}</textarea></label>
             <div class="profile-photo-editor"><label>Photo de profil</label><div id="account-profile-preview">${playerProfile.photo_data ? '<img src="' + escapeHtml(playerProfile.photo_data) + '" alt="Photo de profil" style="width:88px;height:88px;border-radius:50%;object-fit:cover">' : '<span class="football-badge">DS</span>'}</div>
               <input type="hidden" name="photo_data" value="${escapeHtml(playerProfile.photo_data || '')}">
@@ -241,7 +241,7 @@
     const nickname = String(data.get('nickname') || '').trim().slice(0, 30);
     const bio = String(data.get('bio') || '').trim().slice(0, 240);
     const photoData = String(data.get('photo_data') || '');
-    if (!displayName) { showMessage('Indique ton nom affiché.', true); return; }
+    if (!displayName) { showMessage('Indique ton nom public.', true); return; }
     if (photoData && !/^data:image\/(jpeg|png|webp);base64,/i.test(photoData)) {
       showMessage('Le format de la photo n’est pas valide.', true); return;
     }
