@@ -95,7 +95,9 @@ function gamesPage() {
     '<div class="section-head"><div><div class="eyebrow">JEU À PART</div><h2>Cricket</h2></div></div>'+
     '<section class="panel feature game-cricket-card"><div><h3>Cricket</h3><p class="muted">Classique, Cut-Throat ou sans points. La variante se choisit au lancement.</p></div><button class="primary" data-action="setup" data-mode="Cricket">Jouer au Cricket</button></section>'+
     '<div class="section-head"><div><div class="eyebrow">JEU DE PRÉCISION</div><h2>Autour du monde</h2></div></div>'+
-    '<section class="panel feature game-cricket-card"><div><h3>Autour du monde</h3><p class="muted">Touche les numéros de 1 à 20 dans l’ordre, puis le bull. Le premier à terminer gagne.</p></div><button class="primary" data-action="setup" data-mode="Autour du monde">Jouer</button></section>';
+    '<section class="panel feature game-cricket-card"><div><h3>Autour du monde</h3><p class="muted">Touche les numéros de 1 à 20 dans l’ordre, puis le bull. Le premier à terminer gagne.</p></div><button class="primary" data-action="setup" data-mode="Autour du monde">Jouer</button></section>'+
+    '<div class="section-head"><div><div class="eyebrow">JEU D’ÉLIMINATION</div><h2>Killer</h2></div></div>'+
+    '<section class="panel feature game-cricket-card"><div><h3>Killer</h3><p class="muted">Trouve ton double, deviens Killer et élimine tes adversaires. 3 vies par joueur.</p></div><button class="primary" data-action="setup" data-mode="Killer">Jouer au Killer</button></section>';
 }
 function title(kicker,heading,detail) {
   return '<div class="page-title"><div class="eyebrow">'+kicker+'</div><h1>'+heading+'</h1><p class="muted">'+detail+'</p></div>';
@@ -178,7 +180,7 @@ function gamePage() {
   return tripleCelebrationMarkup()+'<div class="section-head"><div><div class="eyebrow">'+(state.online?'SALON '+esc(state.room):'JEU LOCAL')+'</div><h2>'+esc(g.mode==='Cricket'?({standard:'Cricket classique','cut-throat':'Cut-Throat Cricket','no-score':'Cricket sans points'}[g.cricketVariant||'standard']):g.mode)+'</h2></div>'+
     '<button class="secondary" data-action="leave">Quitter</button></div>'+notice()+
     '<div class="game-layout"><div class="board-wrap">'+checkoutAssistant(g)+board(canPlay)+'</div><div>'+
-    scoreCards(g)+'<div class="turn">'+status+'</div>'+(g.mode==='Autour du monde'?'<div class="turn game-target-hint">Cible à toucher : '+(g.progress[g.player]>=20?'Bull':g.progress[g.player]+1)+'</div>':clubHint(g))+
+    scoreCards(g)+'<div class="turn">'+status+'</div>'+(g.mode==='Autour du monde'?'<div class="turn game-target-hint">Cible à toucher : '+(g.progress[g.player]>=20?'Bull':g.progress[g.player]+1)+'</div>':g.mode==='Killer'?'<div class="turn game-target-hint">'+(g.killerActive[g.player]?'Tu es Killer : vise les doubles des adversaires.':'Vise le double '+g.killerTargets[g.player]+' ('+g.killerMarks[g.player]+'/3) pour devenir Killer.')+'</div>':clubHint(g))+
     '<p class="muted">'+(turn.length?esc(turn.join(' · ')):'Sélectionne un secteur sur la cible.')+'</p>'+cricketTable(g)+
     '<div class="controls">'+totalEntry(g,canPlay)+'<div class="panel"><h3>Saisie rapide</h3><p class="muted">Choisis le multiplicateur puis le numéro.</p>'+
     '<div class="seg">'+[1,2,3].map(m=>'<button data-action="mult" data-value="'+m+'" class="'+(state.multiplier===m?'active':'')+'">'+
