@@ -1,0 +1,12 @@
+{
+  "appId": "fr.dartscore.club",
+  "appName": "DartScore Club",
+  "webDir": "web",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#101522",
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
+  }
+}
