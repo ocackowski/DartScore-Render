@@ -287,6 +287,15 @@ function pushUndo(g) {
 }
 
 if(typeof document!=='undefined') {
+  const playerClubKey=name=>String(name||'').trim().toLocaleLowerCase('fr');
+  const playerClubMemory=()=>{
+    try { return JSON.parse(localStorage.getItem('dartPlayerClubs')||'{}')||{}; } catch(_) { return {}; }
+  };
+  const rememberPlayerClub=(name,club)=>{
+    const key=playerClubKey(name); if(!key || !club) return;
+    const memory=playerClubMemory(); memory[key]=club;
+    try { localStorage.setItem('dartPlayerClubs',JSON.stringify(memory)); } catch(_) {}
+  };
   const readField=el=>{
     const {field,i,j}=el.dataset, value=el.value;
     if(field==='name' || field==='club') setupData.players[i][field]=value;
@@ -295,6 +304,7 @@ if(typeof document!=='undefined') {
     else if(field==='member') setupData.teams[i].members[j]=value;
     else if(field==='doubleOut') setupData.doubleOut=value==='true';
     else setupData[field]=value;
+    if(field==='club') rememberPlayerClub(setupData.players[i]?.name,value);
     saveSetup();
   };
   document.addEventListener('input',e=>{if(e.target.dataset?.field) readField(e.target);});
@@ -304,6 +314,17 @@ if(typeof document!=='undefined') {
     if(e.target.name==='mode') {state.mode=e.target.value; render();}
     else if(e.target.dataset.field) {
       readField(e.target);
+      if(e.target.dataset.field==='name') {
+        const i=Number(e.target.dataset.i), name=setupData.players[i]?.name;
+        const memory=playerClubMemory(), key=playerClubKey(name);
+        const knownClub=memory[key] || (playerClubKey(clubProfile.name)===key?clubProfile.club:'');
+        if(knownClub) {
+          setupData.players[i].club=knownClub;
+          const select=form.querySelector('select[data-field="club"][data-i="'+i+'"]');
+          if(select) select.value=knownClub;
+          saveSetup();
+        }
+      }
       if(['opponent','format'].includes(e.target.dataset.field)) render();
     }
   });
