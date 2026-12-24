@@ -83,6 +83,8 @@ function home() {
     '<section class="cards">'+['501','301','Cricket'].map((m,i)=>
       '<button class="mode" data-action="setup" data-mode="'+m+'"><span class="badge">'+['01','02','C'][i]+'</span><h3>'+m+'</h3><p>'+
       ['Le grand classique','Une partie rapide','Ferme les secteurs'][i]+'</p></button>').join('')+'</section>'+
+    '<section class="panel feature training-home-card"><div><div class="eyebrow">PROGRESSER</div><h3>Mode entraînement</h3><p class="muted">Travaille ta précision, tes doubles et tes sorties à ton rythme.</p></div>'+
+    '<button class="primary" data-nav="training">S’entraîner</button></section>'+
     '<section class="panel feature"><div><div class="eyebrow">BIBLIOTHÈQUE</div><h3>Jeux et entraînements</h3><p class="muted">Modes supplémentaires, bot et voix.</p></div>'+
     '<button class="primary" data-nav="library">Explorer</button></section>'+
     '<section class="panel feature"><div><div class="eyebrow">TOURNOIS</div><h3>Organiser une compétition</h3><p class="muted">Créer un tournoi et inscrire les joueurs.</p></div><button class="primary" data-nav="tournaments">Ouvrir</button></section>'+
@@ -187,7 +189,7 @@ function gamePage() {
 }
 function render() {
   app.innerHTML=state.page==='home'?home():state.page==='settings'?settingsPage():state.page==='setup'?setup():state.page==='history'?historyPage():
-    state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='stats'?clubStats():state.page==='leaderboard'?clubLeaderboard():state.page==='clubspace'?clubClubSpace():state.page==='clubplayers'?clubPlayersPage():state.page==='playerdetail'?clubPlayerDetail():state.page==='tournaments'?clubTournamentPage():
+    state.page==='online'?lobby():state.page==='library'?clubLibrary():state.page==='training'?clubTrainingPage():state.page==='stats'?clubStats():state.page==='leaderboard'?clubLeaderboard():state.page==='clubspace'?clubClubSpace():state.page==='clubplayers'?clubPlayersPage():state.page==='playerdetail'?clubPlayerDetail():state.page==='tournaments'?clubTournamentPage():
     state.page==='profile'?footballProfilePage():gamePage();
   document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',
     b.dataset.nav===(state.page==='game'?(state.online?'online':'home'):state.page)));
