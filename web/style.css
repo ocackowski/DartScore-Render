@@ -485,3 +485,80 @@ legend, .checkout-route.recommended .checkout-route-label { color: var(--teal); 
 .triple-dart-3::before {
   background: repeating-conic-gradient(from 25deg,transparent 0deg 6deg,rgba(232,182,83,.72) 7deg 10deg,transparent 11deg 17deg);
 }
+
+
+/* Finitions visuelles — détails de la charte DartScore Club */
+:root {
+  --card-border: #294762;
+  --card-shadow: 0 7px 18px rgba(0, 0, 0, .18);
+  --card-shadow-hover: 0 10px 22px rgba(0, 0, 0, .24);
+}
+
+/* Bordures cohérentes et relief discret sur les cartes */
+.panel,
+.mode,
+.feature,
+.stat,
+.game-shortcut,
+.home-profile-card,
+.home-club-card,
+.checkout-assistant,
+.training-home-card,
+.game-category,
+.game-mode-card,
+.tournament-card,
+.tournament-match,
+.account-dialog,
+.camera-dialog,
+.setup-section,
+.profile-photo-editor {
+  border-color: var(--card-border) !important;
+  box-shadow: var(--card-shadow);
+}
+.panel:hover,
+.mode:hover,
+.feature:hover,
+.game-shortcut:hover,
+.game-category:hover,
+.game-mode-card:hover {
+  box-shadow: var(--card-shadow-hover);
+}
+
+/* Le rouge reste un accent rare, pour les alertes et quelques repères */
+.danger,
+button.danger,
+.tournament-status.is-live {
+  border-color: rgba(229, 43, 58, .38);
+}
+.danger,
+button.danger {
+  background: linear-gradient(135deg, #512631, #3D202B);
+  color: #FFDDE0;
+}
+.mode:nth-child(3) .badge,
+.game-category:nth-child(3) .badge {
+  background: rgba(229, 43, 58, .12);
+  color: #F17B85;
+}
+
+/* Boutons secondaires : même famille bleue que l'action principale,
+   mais avec un contraste plus doux pour préserver la hiérarchie */
+.secondary,
+button.secondary,
+.btn-secondary {
+  color: #EAF4FF !important;
+  background: linear-gradient(135deg, #173D60, #123253) !important;
+  border: 1px solid #315779 !important;
+  box-shadow: 0 3px 9px rgba(0, 0, 0, .14);
+}
+.secondary:hover,
+button.secondary:hover,
+.btn-secondary:hover {
+  background: linear-gradient(135deg, #1D4B73, #17416A) !important;
+  border-color: #3D78A8 !important;
+}
+.primary,
+button.primary,
+.btn-primary {
+  border: 1px solid rgba(90, 177, 245, .35);
+}
