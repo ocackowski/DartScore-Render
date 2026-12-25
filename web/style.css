@@ -369,3 +369,119 @@ body { background: radial-gradient(ellipse at 85% 0%, #193F4E 0, transparent 42%
 .tournament-match-state.is-pending { background: #193F4E; color: #B5C8C8; }
 .tournament-champion { border-color: #E8B653; background: linear-gradient(110deg,#193F4E,#153543); }
 .tournament-champion div span, .tournament-champion div b { color: #FFF1D1; }
+
+/* DartScore Club — harmonisation complète avec le logo */
+:root {
+  color-scheme: dark;
+  --bg: #08182D;
+  --surface: #102A45;
+  --surface2: #123253;
+  --surface-2: #123253;
+  --panel: #102A45;
+  --line: #284965;
+  --text: #FFF3D8;
+  --muted: #AFC1D2;
+  --lime: #E8B653;   /* or : récompenses et chiffres forts */
+  --teal: #1685E8;   /* bleu électrique : actions et sélection */
+  --violet: #E52B3A; /* rouge du logo : accents secondaires */
+  --accent: #1685E8;
+}
+body {
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(22,133,232,.16), transparent 38%),
+    radial-gradient(ellipse at 8% 35%, rgba(229,43,58,.045), transparent 34%),
+    var(--bg);
+  color: var(--text);
+}
+.topbar, .bottom { background: rgba(8,24,45,.96); border-color: var(--line); }
+.brand small, .status i { color: var(--lime); }
+.status, .panel, .mode, .game-shortcut, .score, .stat, .heat-grid > div,
+.account-dialog, .camera-dialog { border-color: var(--line); }
+.eyebrow, .status, .checkout, .checkout-head>span { color: var(--teal); }
+.primary {
+  color: #FFFFFF;
+  background: linear-gradient(135deg,#1685E8,#116BC0);
+  box-shadow: 0 5px 16px rgba(22,133,232,.20);
+}
+.primary:hover { background: linear-gradient(135deg,#3299F0,#1685E8); }
+.secondary { background: var(--surface2); border-color: var(--line); color: var(--text); }
+.danger { background: #482632; color: #FFB7BE; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline-color: var(--teal); }
+.hero {
+  border-color: #315779;
+  background:
+    radial-gradient(ellipse at 88% 48%,rgba(22,133,232,.23),transparent 52%),
+    linear-gradient(125deg,#102D4A,#0B1D33 72%);
+}
+.hero:before {
+  background-image: linear-gradient(rgba(175,193,210,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(175,193,210,.045) 1px,transparent 1px);
+}
+.hero p { color: #C0D0DF; }
+.hero-art img { box-shadow: 0 12px 26px rgba(0,0,0,.42),0 0 24px rgba(22,133,232,.12); }
+.mode, .panel, .feature, .stat, .heat-grid > div {
+  background: linear-gradient(145deg,#123253,#102A45);
+}
+.mode:hover, .game-shortcut:hover { border-color: var(--teal); }
+.badge { background: rgba(22,133,232,.14); color: #58AEF4; }
+.mode:nth-child(2) .badge { background: rgba(232,182,83,.14); color: var(--lime); }
+.mode:nth-child(3) .badge { background: rgba(229,43,58,.13); color: #F06A75; }
+.bottom button { color: #AFC1D2; }
+.bottom button.active { color: #58AEF4; background: rgba(22,133,232,.13); }
+input, select, .seg, .cricket div, .camera-dialog video, .camera-dialog canvas {
+  background: #091C32; color: var(--text); border-color: var(--line);
+}
+input::placeholder { color: #8299B0; }
+.score.active { border-color: var(--teal); box-shadow: inset 0 3px 0 var(--teal); }
+.score.active strong, .score small b, .stat strong, .code { color: var(--lime); }
+.turn, .game-target-hint { color: #58AEF4; }
+.seg button.active { background: var(--surface2); color: var(--text); }
+.numbers button { background: var(--surface2); border-color: var(--line); }
+.notice { border-color: #245D91; background: #102F4D; color: #D7E9F8; }
+fieldset, .setup-section, .setup-player-list fieldset, .profile-photo-editor {
+  border-color: var(--line); background: rgba(16,42,69,.82);
+}
+legend, .checkout-route.recommended .checkout-route-label { color: var(--teal); }
+.home-profile-card { border-left-color: var(--teal); }
+.home-club-card { border-left-color: var(--lime); }
+.account-player-profile input:focus, .account-player-profile textarea:focus { border-color: var(--teal); }
+.profile-save { box-shadow: 0 5px 18px rgba(22,133,232,.22); }
+.tournament-status { background: var(--surface2); }
+.tournament-status.is-live { background: #3B3424; color: var(--lime); }
+.tournament-status.is-done, .tournament-match-state.is-completed {
+  background: rgba(22,133,232,.16); color: #67B7F5;
+}
+.tournament-match-state.is-pending { background: #1A3048; color: var(--muted); }
+.tournament-tabs { background: #0B2038 !important; border: 1px solid var(--line) !important; }
+.tournament-tabs button { color: var(--muted) !important; }
+.tournament-tabs button.active {
+  background: #1685E8 !important; color: #FFFFFF !important;
+  border: 1px solid #3299F0 !important; box-shadow: 0 2px 9px rgba(22,133,232,.2) !important;
+}
+.tournament-champion { border-color: var(--lime); background: linear-gradient(110deg,#183B58,#102A45); }
+.tournament-champion div span { color: var(--lime); }
+.tournament-champion div b { color: var(--text); }
+.tournament-match-winner, .tournament-rank { color: #58AEF4; }
+.checkout-assistant { border-color: #315779; background: linear-gradient(145deg,#123253,#0D223A); }
+.checkout-head>b { color: var(--lime); }
+.checkout-dart { background: #1B3B5B; color: var(--text); }
+.checkout-route.recommended .checkout-dart { background: #173F65; color: #D7ECFF; }
+.training-home-card { border-color: rgba(22,133,232,.45); background: linear-gradient(115deg,#123253,#0D223A); }
+.training-launch, .game-category-link { color: #58AEF4; }
+.game-target-hint { border-color: rgba(22,133,232,.45); background: #102F4D; }
+.triple-target, .triple-burst { filter: drop-shadow(0 0 22px var(--lime)); }
+.triple-dart-flight { text-shadow: 0 0 12px var(--teal); }
+.triple-dart-2 .triple-target { filter: drop-shadow(0 0 28px var(--teal)); }
+.triple-dart-2 strong, .triple-level-2 strong { color: #58AEF4; }
+.triple-level-2 { background: radial-gradient(circle,rgba(12,65,112,.88),rgba(5,10,20,.5) 68%,transparent 100%); }
+.triple-level-2 .triple-burst { filter: drop-shadow(0 0 22px var(--teal)); }
+.triple-level-3 { background: radial-gradient(circle,rgba(75,55,18,.9),rgba(8,24,45,.62) 68%,transparent 100%); }
+.triple-dart-impact::before {
+  background: repeating-conic-gradient(from 0deg,transparent 0deg 8deg,rgba(22,133,232,.45) 9deg 10deg,transparent 11deg 18deg);
+}
+.triple-dart-2::before {
+  background: repeating-conic-gradient(from 12deg,transparent 0deg 7deg,rgba(22,133,232,.62) 8deg 10deg,transparent 11deg 18deg);
+}
+.triple-dart-3::before {
+  background: repeating-conic-gradient(from 25deg,transparent 0deg 6deg,rgba(232,182,83,.72) 7deg 10deg,transparent 11deg 17deg);
+}
